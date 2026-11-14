@@ -65,8 +65,10 @@ def validate_configs(backend: dict, frontend: dict) -> list[str]:
         connection = conninfo_to_dict(backend["CONTENTOPS_DATABASE_URL"])
         if connection.get("sslmode") not in ("require", "verify-ca", "verify-full"):
             errors.append("Database connection must explicitly require TLS (sslmode).")
-        if connection.get("options") != "-c search_path=contentops":
-            errors.append("Database options must select the private contentops schema: -c search_path=contentops.")
+        # The setting is preferred: a pooler may ignore startup options carried in the URL.
+        if (backend.get("CONTENTOPS_DATABASE_SCHEMA") != "contentops"
+                and connection.get("options") != "-c search_path=contentops"):
+            errors.append("Select the private schema: set CONTENTOPS_DATABASE_SCHEMA=contentops.")
     except Exception:
         errors.append("CONTENTOPS_DATABASE_URL is not a valid PostgreSQL connection string.")
     return errors

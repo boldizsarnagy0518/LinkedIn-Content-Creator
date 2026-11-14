@@ -114,6 +114,7 @@ Python production mode:
 
 ```dotenv
 CONTENTOPS_DATABASE_URL=postgresql://...
+CONTENTOPS_DATABASE_SCHEMA=contentops
 AUTH_MODE=supabase
 SUPABASE_URL=https://PROJECT.supabase.co
 SUPABASE_JWT_AUDIENCE=authenticated

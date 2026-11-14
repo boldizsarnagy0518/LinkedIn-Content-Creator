@@ -1,6 +1,6 @@
 # ContentOps implementation status
 
-Last updated: 2026-08-16
+Last updated: 2026-11-14
 
 ## Product objective
 
@@ -24,11 +24,12 @@ Build a genuinely useful single-owner content operations tool and a portfolio-qu
 
 ## External deployment work
 
+- [x] Prepare everything that needs no account: Cloud Run deploy script with preflight and image cleanup, explicit database schema setting, local-to-cloud workspace transfer, Claude Code project MCP config, host-neutral web copy.
 - [ ] Provision the Supabase project, owner account, Postgres connection, and redirect URLs.
 - [ ] Run the Postgres adapter against the provisioned database and capture a restore drill.
 - [ ] Deploy the Python API and MCP endpoint with HTTPS and health monitoring.
 - [ ] Deploy the Next.js app to Vercel.
-- [ ] Connect the remote MCP endpoint in the target ChatGPT/Codex account.
+- [ ] Connect the remote MCP endpoint in Claude (and ChatGPT if the plan allows it).
 - [ ] Execute and record the MCP evaluation set.
 - [ ] Add Sentry/PostHog only after privacy settings and real product events are defined.
 

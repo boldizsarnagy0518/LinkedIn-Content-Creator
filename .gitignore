@@ -20,3 +20,6 @@ __pycache__
 .ruff_cache
 .coverage
 *.tsbuildinfo
+# Local scratch output that is not part of the project
+tmp/
+output/

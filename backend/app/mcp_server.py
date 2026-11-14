@@ -49,11 +49,14 @@ def create_mcp_server(
     database_path: Path | str,
     *,
     database_url: str | None = None,
+    database_schema: str | None = None,
     auth: AuthSettings | None = None,
     token_verifier: TokenVerifier | None = None,
 ) -> MCPServer:
     service = ContentWorkflowService(
-        create_content_repository(database_path=database_path, database_url=database_url)
+        create_content_repository(
+            database_path=database_path, database_url=database_url, database_schema=database_schema
+        )
     )
     server = MCPServer(
         name="contentops",
@@ -566,6 +569,7 @@ _auth_settings, _token_verifier = _production_auth()
 mcp = create_mcp_server(
     settings.contentops_db_path,
     database_url=settings.contentops_database_url,
+    database_schema=settings.contentops_database_schema,
     auth=_auth_settings,
     token_verifier=_token_verifier,
 )

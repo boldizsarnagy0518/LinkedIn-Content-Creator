@@ -58,3 +58,25 @@ def test_real_postgres_capture_review_publication_and_parallel_retries(postgres_
     assert measured.performance_snapshots[0].impressions == 100
     assert len(service.export_workspace().content_items) == 2
     assert service.export_workspace().author_memory == memory
+
+
+def test_real_postgres_uses_the_configured_schema_without_url_options():
+    database_url = os.environ.get("CONTENTOPS_TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("Set CONTENTOPS_TEST_DATABASE_URL to run the isolated Postgres integration test")
+    schema = f"contentops_test_{uuid4().hex}"
+    with psycopg.connect(database_url, autocommit=True) as connection:
+        connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+    try:
+        service = ContentWorkflowService(PostgresContentRepository(database_url, schema))
+        item = service.capture_idea("Stored in the private schema", "pg-schema-idea-001")
+        assert service.get_content_item(item.id).title == "Stored in the private schema"
+        with psycopg.connect(database_url) as connection:
+            tables = connection.execute(
+                "SELECT table_schema FROM information_schema.tables WHERE table_name = 'content_items'"
+            ).fetchall()
+        assert (schema,) in tables
+        assert ("public",) not in tables
+    finally:
+        with psycopg.connect(database_url, autocommit=True) as connection:
+            connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))

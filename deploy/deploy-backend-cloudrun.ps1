@@ -7,6 +7,9 @@ Reads deploy/backend.env.local and deploy/frontend.env.local, runs the offline p
 then deploys backend/ from source with gcloud. Secret values are passed through a temporary
 env-vars file that is deleted afterwards; they are never printed.
 
+After a successful deploy it sets an Artifact Registry cleanup policy for the images that source
+deploys create (deploy/artifact-cleanup-policy.json). Use -SkipImageCleanup to leave them alone.
+
 Run from the repository root:
   ./deploy/deploy-backend-cloudrun.ps1 -Project my-gcp-project -DryRun
   ./deploy/deploy-backend-cloudrun.ps1 -Project my-gcp-project
@@ -18,6 +21,7 @@ param(
     [string]$BackendEnv = "deploy/backend.env.local",
     [string]$FrontendEnv = "deploy/frontend.env.local",
     [switch]$SkipPreflight,
+    [switch]$SkipImageCleanup,
     [switch]$DryRun
 )
 
@@ -102,6 +106,17 @@ try {
     Write-Host "Deployed: $url"
     Write-Host "Check readiness: $url/api/ready"
     Write-Host "MCP_PUBLIC_URL must be exactly: $url/mcp (or your custom domain)."
+
+    if (-not $SkipImageCleanup) {
+        # Every source deploy stores a new image. Keep the three newest and delete the rest after a
+        # week, so image storage stays inside the free allowance. A failure here is not fatal.
+        & gcloud artifacts repositories set-cleanup-policies cloud-run-source-deploy `
+            --project $Project --location $Region `
+            --policy (Join-Path $PSScriptRoot "artifact-cleanup-policy.json") --no-dry-run --quiet
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Could not set the image cleanup policy. The deployment itself succeeded."
+        }
+    }
 }
 finally {
     Remove-Item -LiteralPath $temporary -ErrorAction SilentlyContinue

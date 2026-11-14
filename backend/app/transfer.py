@@ -27,7 +27,8 @@ def main() -> int:
     if not args.source.is_file():
         print(f"FAIL: local database not found: {args.source}")
         return 1
-    target_url = dict(dotenv_values(args.target_env, interpolate=False)).get("CONTENTOPS_DATABASE_URL") or ""
+    target_env = dict(dotenv_values(args.target_env, interpolate=False))
+    target_url = target_env.get("CONTENTOPS_DATABASE_URL") or ""
     if not target_url.startswith(("postgresql://", "postgres://")) or "REPLACE" in target_url:
         print("FAIL: the env file has no real PostgreSQL CONTENTOPS_DATABASE_URL.")
         return 1
@@ -40,7 +41,9 @@ def main() -> int:
         return 0
 
     try:
-        copied = transfer_workspace(source, PostgresContentRepository(target_url))
+        copied = transfer_workspace(
+            source, PostgresContentRepository(target_url, target_env.get("CONTENTOPS_DATABASE_SCHEMA") or None)
+        )
     except ConflictError as error:
         print(f"FAIL: {error}")
         return 1

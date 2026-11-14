@@ -15,6 +15,7 @@ def _get_content_workflow_service() -> ContentWorkflowService:
     repository = create_content_repository(
         database_path=settings.contentops_db_path,
         database_url=settings.contentops_database_url,
+        database_schema=settings.contentops_database_schema,
     )
     return ContentWorkflowService(repository)
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import closing, contextmanager
@@ -86,11 +87,17 @@ class _PostgresConnection:
                 self.connection.execute(statement)
 
 
+_SCHEMA_NAME = re.compile(r"[a-z_][a-z0-9_]{0,62}")
+
+
 class SqlContentRepository:
-    def __init__(self, database: Path | str) -> None:
+    def __init__(self, database: Path | str, schema: str | None = None) -> None:
         value = str(database)
         self.database_url = value if value.startswith(("postgresql://", "postgres://")) else None
         self.database_path = None if self.database_url else Path(database)
+        if schema is not None and (self.database_url is None or not _SCHEMA_NAME.fullmatch(schema)):
+            raise ValueError("A database schema needs a PostgreSQL URL and a lowercase identifier name.")
+        self.database_schema = schema
         if self.database_path is not None:
             self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.initialize()
@@ -102,12 +109,16 @@ class SqlContentRepository:
             from psycopg.rows import dict_row
 
             with _PostgresConnection(connect(self.database_url, row_factory=dict_row)) as connection:
+                if not write:
+                    connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                if self.database_schema is not None:
+                    # A connection pooler may drop startup options from the URL, so the private schema
+                    # is selected here, scoped to this transaction. The name is validated in __init__.
+                    connection.execute(f'SET LOCAL search_path TO "{self.database_schema}"')
                 if write:
                     # One owner, one workspace: serialize short mutations across API/MCP processes,
                     # including idempotency checks. No network/model work runs inside this lock.
                     connection.execute("SELECT pg_advisory_xact_lock(734019265)")
-                else:
-                    connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                 yield connection
             return
         with closing(sqlite3.connect(self.database_path, timeout=10)) as connection:
@@ -1259,7 +1270,7 @@ class SQLiteContentRepository(SqlContentRepository):
 
 
 class PostgresContentRepository(SqlContentRepository):
-    def __init__(self, database_url: str) -> None:
+    def __init__(self, database_url: str, schema: str | None = None) -> None:
         if not database_url.startswith(("postgresql://", "postgres://")):
             raise ValueError("PostgresContentRepository requires a PostgreSQL connection URL.")
-        super().__init__(database_url)
+        super().__init__(database_url, schema)

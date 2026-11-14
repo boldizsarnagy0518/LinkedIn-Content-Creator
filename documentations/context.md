@@ -1,8 +1,8 @@
 # ContentOps project context
 
-Last updated: 2026-09-08
+Last updated: 2026-11-14
 
-The primary personal workflow includes spontaneous walking notes: save only, or save and prepare a ChatGPT MCP draft request. The user explicitly chose host MCP usage with their existing ChatGPT subscription; do not add a model API provider or background model runner. See `docs/MCP_IDEA_WORKFLOW.md` for the implemented flow and verification boundaries.
+The primary personal workflow includes spontaneous walking notes: save only, or save and prepare an MCP draft request for the connected assistant. The user explicitly chose host MCP usage with an existing AI subscription (Claude first, since ChatGPT restricts custom MCP to Business and Enterprise plans); do not add a model API provider or background model runner. See `docs/MCP_IDEA_WORKFLOW.md` for the implemented flow and verification boundaries.
 
 ## Goal
 
@@ -11,7 +11,7 @@ ContentOps is a useful private editorial system and a strong portfolio project. 
 1. Advanced Python: typed domain models, application services, repository ports, SQL persistence, FastAPI, MCP, authentication, testing, and deployment.
 2. Modern product stack: TypeScript, React, Next.js, Supabase, Vercel, responsive product design, and production integration.
 
-Python owns business rules and durable state. TypeScript owns the browser experience and its BFF. The host model, currently ChatGPT or Codex, owns research, reasoning, and writing.
+Python owns business rules and durable state. TypeScript owns the browser experience and its BFF. The host model (Claude Code, Claude, Codex, or ChatGPT through MCP) owns research, reasoning, and writing.
 
 ## Product truth
 
@@ -64,4 +64,4 @@ See `docs/LINKEDIN_COMPLIANCE.md` for the detailed and time-sensitive policy ana
 
 ## Next external milestone
 
-Provision Supabase, run the real Postgres/auth smoke test, deploy Python and Next.js, then execute `docs/MCP_EVALUATION.md` in the target account. Product validation with real posts comes before multi-user scope or more infrastructure.
+Everything that needs no account is prepared (Cloud Run deploy script, preflight, workspace transfer, Claude and ChatGPT origins). Remaining: create the Google Cloud, Vercel and Supabase accounts in one sitting following `docs/DEPLOYMENT_HU.md` section 3, connect Claude, then execute `docs/MCP_EVALUATION.md`. Product validation with real posts comes before multi-user scope or more infrastructure.

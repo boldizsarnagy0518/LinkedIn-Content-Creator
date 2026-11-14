@@ -7,6 +7,7 @@
 | `supabase-storage.sql` | A privát adattárolási séma létrehozása |
 | `supabase-mcp-token-hook.sql` | A dedikált OAuth-kliens tokenjének MCP-audience beállítása |
 | `deploy-backend-cloudrun.ps1` | Preflight, majd a backend telepítése Google Cloud Runra (titkokat nem ír ki) |
+| `artifact-cleanup-policy.json` | A régi konténer-képek automatikus törlése (a script állítja be) |
 | `../backend/app/transfer.py` | A helyi munkatér egyszeri átmásolása a felhős adatbázisba |
 | `../backend/Dockerfile` | Az API és MCP közös konténere |
 | `../vercel.json` | A web build- és telepítési konfigurációja |

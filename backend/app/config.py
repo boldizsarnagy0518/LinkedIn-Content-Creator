@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
     contentops_db_path: Path = DEFAULT_CONTENTOPS_DB_PATH
     contentops_database_url: str | None = None
+    contentops_database_schema: str | None = None
     auth_mode: Literal["local", "supabase"] = "local"
     supabase_url: str | None = None
     supabase_jwt_audience: str = "authenticated"

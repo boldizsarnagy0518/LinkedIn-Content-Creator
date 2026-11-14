@@ -37,3 +37,11 @@ def test_placeholders_fail_closed():
     backend, frontend = configs()
     backend["MCP_OAUTH_CLIENT_ID"] = "REPLACE_CLIENT_UUID"
     assert "placeholder" in validate_configs(backend, frontend)[0]
+
+
+def test_schema_setting_replaces_search_path_in_the_connection_url():
+    backend, frontend = configs()
+    backend["CONTENTOPS_DATABASE_URL"] = "postgresql://user:secret@db.test/db?sslmode=require"
+    assert "schema" in " ".join(validate_configs(backend, frontend))
+    backend["CONTENTOPS_DATABASE_SCHEMA"] = "contentops"
+    assert validate_configs(backend, frontend) == []

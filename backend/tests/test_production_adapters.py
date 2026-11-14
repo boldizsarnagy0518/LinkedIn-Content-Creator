@@ -48,3 +48,41 @@ def test_supabase_verifier_accepts_only_the_configured_owner() -> None:
     assert asyncio.run(verifier.verify_claims(owner_token))["sub"] == "owner-id"
     with raises(InvalidTokenError):
         asyncio.run(verifier.verify_claims(stranger_token))
+
+
+def test_postgres_schema_is_selected_inside_every_transaction(monkeypatch) -> None:
+    from unittest.mock import MagicMock
+
+    from app.content.repository import PostgresContentRepository
+
+    raw = MagicMock()
+    raw.execute.return_value.fetchall.return_value = []
+    monkeypatch.setattr(psycopg, "connect", lambda *args, **kwargs: raw)
+    repository = PostgresContentRepository("postgresql://user:secret@pooler.test/db", "contentops")
+
+    def statements() -> list[str]:
+        return [call.args[0] for call in raw.execute.call_args_list]
+
+    raw.execute.reset_mock()
+    with repository._connect():
+        pass
+    # The isolation level must stay the first statement of a read transaction.
+    assert statements() == [
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+        'SET LOCAL search_path TO "contentops"',
+    ]
+
+    raw.execute.reset_mock()
+    with repository._connect(write=True):
+        pass
+    assert statements() == ['SET LOCAL search_path TO "contentops"', "SELECT pg_advisory_xact_lock(734019265)"]
+
+
+def test_database_schema_name_is_validated(tmp_path) -> None:
+    from app.content.repository import PostgresContentRepository, SqlContentRepository
+
+    for name in ('contentops"; DROP SCHEMA public; --', "Content Ops", ""):
+        with raises(ValueError, match="schema"):
+            PostgresContentRepository("postgresql://user:secret@pooler.test/db", name)
+    with raises(ValueError, match="schema"):
+        SqlContentRepository(tmp_path / "local.db", "contentops")

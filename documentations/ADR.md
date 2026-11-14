@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Last updated: 2026-08-16
+Last updated: 2026-11-14
 
 ## ADR 001: Host model, model-independent backend
 
@@ -67,3 +67,9 @@ Last updated: 2026-08-16
 **Decision:** A combined ASGI factory mounts FastAPI at `/api` and the MCP application at the root so `/mcp` and protected-resource discovery retain their canonical paths. Both lifespans run. Supabase hosts OAuth authorization/token issuance; Next.js provides explicit owner-only consent and preserves the authorization request through login. A dedicated pre-registered client and access-token hook bind MCP tokens to the public MCP URL. Storage uses a private `contentops` schema. Production startup requires authenticated, durable configuration.
 
 **Why:** A bearer-token verifier alone does not complete ChatGPT account linking. Separate audiences keep browser sessions distinct from MCP tokens, and a shared deployment reduces configuration drift between the two workflow surfaces. Account setup and the live OAuth acceptance test remain documented deployment steps, not assumed local test results.
+
+## ADR 012: Host-independent MCP and a small managed deployment
+
+**Decision:** ContentOps targets any MCP host, not one vendor. Claude Code connects over stdio from the project `.mcp.json`; Claude and ChatGPT connect to the hosted `/mcp` endpoint through the same pre-registered OAuth client. The hosted backend runs as one container on Google Cloud Run, the web on Vercel, storage and OAuth on Supabase. The private database schema is selected per transaction from `CONTENTOPS_DATABASE_SCHEMA`, not from startup options in the connection URL. A Tailscale-served local run stays documented as a no-cloud option.
+
+**Why:** ChatGPT limits custom MCP connections to Business and Enterprise plans on the web, while Claude offers custom connectors on every plan and on mobile, so a single-host design would block the owner's main use case: turning a walking note into a draft from a phone. Cloud Run scales to zero and wakes within seconds, unlike free tiers that sleep for half a minute. A connection pooler may drop URL startup options, so an explicit per-transaction schema keeps the tables out of the exposed `public` schema reliably. This supersedes the ChatGPT-specific wording in ADR 010 and ADR 011; their decisions on explicit handoff, guarded editing and hosted OAuth stand.
