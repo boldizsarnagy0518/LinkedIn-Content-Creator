@@ -9,6 +9,7 @@ export type ContentSourceKind = "idea" | "research";
 export type PublicationPlanStatus = "planned" | "scheduled_externally" | "published" | "cancelled";
 
 export type ContentItemSummary = {
+  publishedVersionId?: string | null;
   id: string;
   title: string;
   sourceKind: ContentSourceKind;

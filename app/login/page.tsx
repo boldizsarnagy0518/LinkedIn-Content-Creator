@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, LockKeyhole } from "lucide-react";
+import { Mark } from "../_components/wordmark";
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
@@ -20,7 +21,7 @@ export default function LoginPage() {
     setError(null);
     const { error: authError } = await createSupabaseBrowserClient().auth.signInWithPassword({ email, password });
     if (authError) {
-      setError(authError.message);
+      setError("A bejelentkezés nem sikerült. Ellenőrizd a megadott adatokat.");
       setBusy(false);
       return;
     }
@@ -30,29 +31,52 @@ export default function LoginPage() {
   return (
     <main className={styles.login}>
       <header className={styles.masthead}>
-        <span className={styles.brandMark}>CO</span>
+        <Mark />
         <strong>ContentOps</strong>
-        <span>Private editorial desk</span>
+        <span>Személyes munkatér</span>
       </header>
       <section className={styles.sheet}>
-        <div className={styles.folio}>01 / ACCESS</div>
-        <div className={styles.intro}>
-          <p>Every publishable sentence has a source, a version, and a human decision behind it.</p>
-          <span>Capture. Draft. Review. Publish.</span>
-        </div>
         <form className={styles.form} onSubmit={signIn}>
           <div className={styles.formHeading}>
             <LockKeyhole size={20} />
-            <div><span>Owner access</span><h1>Open the desk</h1></div>
+            <h1>Bejelentkezés</h1>
           </div>
-          {!configured && <p className={styles.configNote}>Supabase Auth is not configured. Local development opens directly at the root route.</p>}
-          <label><span>Email</span><input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={!configured} /></label>
-          <label><span>Password</span><input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required disabled={!configured} /></label>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-          <button disabled={!configured || busy}>{busy ? "Opening..." : "Enter workspace"}<ArrowRight size={17} /></button>
+          {!configured && (
+            <p className={styles.configNote}>Helyi használatkor a kezdőlapról érheted el a szerkesztőt.</p>
+          )}
+          <label>
+            <span>E-mail-cím</span>
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              disabled={!configured}
+            />
+          </label>
+          <label>
+            <span>Jelszó</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              disabled={!configured}
+            />
+          </label>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+          <button disabled={!configured || busy}>
+            {busy ? "Belépés…" : "Belépés"}
+            <ArrowRight size={17} />
+          </button>
         </form>
       </section>
-      <footer className={styles.footer}>Human-controlled publishing / exact-version approval</footer>
     </main>
   );
 }

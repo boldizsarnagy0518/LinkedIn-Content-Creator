@@ -26,6 +26,7 @@ def test_full_review_flow_keeps_versions_and_invalidates_stale_approval(tmp_path
         content_item_id=item.id,
         body="Az AI önmagában nem stratégia. Az ismételhető workflow az.",
         idempotency_key="draft-request-001",
+        expected_current_version_id="source",
     )
     first = version_one.versions[-1]
     approved = service.approve_draft(
@@ -45,6 +46,7 @@ def test_full_review_flow_keeps_versions_and_invalidates_stale_approval(tmp_path
         body="Az AI nem stratégia. Az ismételhető, mérhető workflow viszont az.",
         change_summary="Pontosabb állítás",
         idempotency_key="draft-request-002",
+        expected_current_version_id=first.id,
     )
     second = version_two.versions[-1]
     assert second.id != first.id
@@ -72,8 +74,12 @@ def test_mutating_calls_are_retry_safe_with_idempotency_keys(tmp_path: Path) -> 
     with pytest.raises(ConflictError, match="different create_content_item request"):
         service.capture_idea("Másik ötlet", "idea-repeat-001")
 
-    drafted = service.save_draft_version(first.id, "Első draft", "draft-repeat-001")
-    draft_replay = service.save_draft_version(first.id, "Első draft", "draft-repeat-001")
+    drafted = service.save_draft_version(
+        first.id, "Első draft", "draft-repeat-001", expected_current_version_id="source"
+    )
+    draft_replay = service.save_draft_version(
+        first.id, "Első draft", "draft-repeat-001", expected_current_version_id="source"
+    )
     assert len(draft_replay.versions) == 1
     assert draft_replay.current_version_id == drafted.current_version_id
 
@@ -81,8 +87,12 @@ def test_mutating_calls_are_retry_safe_with_idempotency_keys(tmp_path: Path) -> 
 def test_feedback_must_target_current_version(tmp_path: Path) -> None:
     service = make_service(tmp_path / "contentops.db")
     item = service.capture_idea("Ötlet", "idea-feedback-001")
-    first = service.save_draft_version(item.id, "V1", "draft-feedback-001").versions[-1]
-    second = service.save_draft_version(item.id, "V2", "draft-feedback-002").versions[-1]
+    first = service.save_draft_version(
+        item.id, "V1", "draft-feedback-001", expected_current_version_id="source"
+    ).versions[-1]
+    second = service.save_draft_version(
+        item.id, "V2", "draft-feedback-002", expected_current_version_id=first.id
+    ).versions[-1]
 
     with pytest.raises(ConflictError, match="current draft version"):
         service.request_changes(item.id, first.id, "Legyen konkrétabb.", "feedback-stale-001")
@@ -103,7 +113,9 @@ def test_feedback_must_target_current_version(tmp_path: Path) -> None:
 def test_approval_can_be_revoked_and_items_can_be_archived(tmp_path: Path) -> None:
     service = make_service(tmp_path / "contentops.db")
     item = service.capture_idea("Approval remains a deliberate action.", "idea-lifecycle-001")
-    version = service.save_draft_version(item.id, "A reviewed draft.", "draft-lifecycle-001").versions[-1]
+    version = service.save_draft_version(
+        item.id, "A reviewed draft.", "draft-lifecycle-001", expected_current_version_id="source"
+    ).versions[-1]
     service.approve_draft(item.id, version.id, version.content_hash, "approve-lifecycle-001")
 
     revoked = service.revoke_approval(item.id, "revoke-lifecycle-001")
@@ -147,7 +159,9 @@ def test_writing_profile_and_research_sources_are_durable(tmp_path: Path) -> Non
 def test_publication_state_requires_approval_and_never_implies_external_action(tmp_path: Path) -> None:
     service = make_service(tmp_path / "contentops.db")
     item = service.capture_idea("A durable workflow needs explicit state.", "idea-plan-001")
-    drafted = service.save_draft_version(item.id, "Reviewed draft", "draft-plan-001")
+    drafted = service.save_draft_version(
+        item.id, "Reviewed draft", "draft-plan-001", expected_current_version_id="source"
+    )
     version = drafted.versions[-1]
     planned_for = datetime.now(UTC) + timedelta(days=2)
 
@@ -174,6 +188,7 @@ def test_publication_state_requires_approval_and_never_implies_external_action(t
     confirmed = service.confirm_external_schedule(
         item.id,
         planned.publication_plan.id,
+        version.id,
         "Confirmed manually in LinkedIn.",
         "confirm-schedule-001",
     )
@@ -183,6 +198,7 @@ def test_publication_state_requires_approval_and_never_implies_external_action(t
     published = service.mark_published(
         item.id,
         confirmed.publication_plan.id,
+        version.id,
         "mark-published-001",
         "Live URL checked manually.",
     )
@@ -210,7 +226,9 @@ def test_publication_state_requires_approval_and_never_implies_external_action(t
 def test_new_version_cancels_a_stale_publication_plan(tmp_path: Path) -> None:
     service = make_service(tmp_path / "contentops.db")
     item = service.capture_idea("Version safety", "idea-cancel-plan")
-    first = service.save_draft_version(item.id, "Version one", "draft-cancel-001").versions[-1]
+    first = service.save_draft_version(
+        item.id, "Version one", "draft-cancel-001", expected_current_version_id="source"
+    ).versions[-1]
     service.approve_draft(item.id, first.id, first.content_hash, "approve-cancel-001")
     planned = service.set_publication_plan(
         item.id,
@@ -221,7 +239,9 @@ def test_new_version_cancels_a_stale_publication_plan(tmp_path: Path) -> None:
     )
     assert planned.publication_plan is not None
 
-    changed = service.save_draft_version(item.id, "Version two", "draft-cancel-002")
+    changed = service.save_draft_version(
+        item.id, "Version two", "draft-cancel-002", expected_current_version_id=first.id
+    )
     assert changed.publication_plan is not None
     assert changed.publication_plan.status is PublicationPlanStatus.CANCELLED
     assert changed.active_approval is None

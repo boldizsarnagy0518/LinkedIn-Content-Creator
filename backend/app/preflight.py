@@ -6,7 +6,8 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 from dotenv import dotenv_values
-from psycopg.conninfo import conninfo_to_dict
+
+from app.database_config import database_errors
 
 
 def validate_configs(backend: dict, frontend: dict) -> list[str]:
@@ -61,16 +62,7 @@ def validate_configs(backend: dict, frontend: dict) -> list[str]:
             errors.append("API and MCP must point to the same backend host.")
         if urls["FRONTEND_ORIGIN"].path not in ("", "/"):
             errors.append("FRONTEND_ORIGIN must contain only the web origin.")
-    try:
-        connection = conninfo_to_dict(backend["CONTENTOPS_DATABASE_URL"])
-        if connection.get("sslmode") not in ("require", "verify-ca", "verify-full"):
-            errors.append("Database connection must explicitly require TLS (sslmode).")
-        # The setting is preferred: a pooler may ignore startup options carried in the URL.
-        if (backend.get("CONTENTOPS_DATABASE_SCHEMA") != "contentops"
-                and connection.get("options") != "-c search_path=contentops"):
-            errors.append("Select the private schema: set CONTENTOPS_DATABASE_SCHEMA=contentops.")
-    except Exception:
-        errors.append("CONTENTOPS_DATABASE_URL is not a valid PostgreSQL connection string.")
+    errors.extend(database_errors(backend["CONTENTOPS_DATABASE_URL"], backend.get("CONTENTOPS_DATABASE_SCHEMA")))
     return errors
 
 

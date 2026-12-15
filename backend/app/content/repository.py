@@ -371,7 +371,9 @@ class SqlContentRepository:
             return result
 
     def list_content_items(self, status: ContentStatus | None, limit: int) -> ContentItemList:
-        query = "SELECT * FROM content_items"
+        query = """SELECT ci.*, (SELECT pp.version_id FROM publication_plans pp
+                   WHERE pp.content_item_id=ci.id AND pp.status='published') AS published_version_id
+                   FROM content_items ci"""
         params: list[Any] = []
         if status is not None:
             query += " WHERE status = ?"
@@ -383,12 +385,42 @@ class SqlContentRepository:
         params.append(limit)
         with self._connect() as connection:
             rows = connection.execute(query, params).fetchall()
-        items = [self._summary_from_row(row) for row in rows]
+        items = [self._summary_from_row(row, row["published_version_id"]) for row in rows]
         return ContentItemList(items=items, count=len(items))
 
     def get_content_item(self, content_item_id: str) -> ContentItemDetail:
         with self._connect() as connection:
             return self._get_content_item(connection, content_item_id)
+
+    def add_source(
+        self, *, content_item_id: str, url: str, title: str | None, note: str,
+        expected_current_version_id: str, idempotency_key: str,
+    ) -> ContentItemDetail:
+        payload = {"content_item_id": content_item_id, "url": url, "title": title, "note": note,
+                   "expected_current_version_id": expected_current_version_id}
+        with self._connect(write=True) as connection:
+            replay = self._replay(connection, "add_source", idempotency_key, payload, ContentItemDetail)
+            if replay is not None:
+                return replay
+            current = self._get_content_item(connection, content_item_id)
+            if current.active_approval or current.status is ContentStatus.ARCHIVED:
+                raise ConflictError("Forrás csak aktív, még nem jóváhagyott szöveghez adható.")
+            if expected_current_version_id != (current.current_version_id or "source"):
+                raise ConflictError("Új verzió érkezett. Ellenőrizd a szöveget.")
+            if len(current.sources) >= 20 or any(source.url == url for source in current.sources):
+                raise ConflictError("Ez a link már szerepel a források között, vagy elérted a 20 forrásos határt.")
+            source_id, timestamp = uuid4().hex, _now().isoformat()
+            connection.execute(
+                "INSERT INTO source_references (id, content_item_id, url, title, note, created_at) "
+                "VALUES (?,?,?,?,?,?)",
+                (source_id, content_item_id, url, title, note, timestamp),
+            )
+            connection.execute("UPDATE content_items SET updated_at = ? WHERE id = ?", (timestamp, content_item_id))
+            self._record_event(connection, content_item_id=content_item_id, event_type="source_added",
+                               details={"source_id": source_id}, timestamp=timestamp)
+            result = self._get_content_item(connection, content_item_id)
+            self._remember(connection, "add_source", idempotency_key, payload, result)
+            return result
 
     def save_draft_version(
         self,
@@ -397,15 +429,14 @@ class SqlContentRepository:
         body: str,
         change_summary: str | None,
         idempotency_key: str,
-        expected_current_version_id: str | None = None,
+        expected_current_version_id: str,
     ) -> ContentItemDetail:
         payload = {
             "content_item_id": content_item_id,
             "body": body,
             "change_summary": change_summary,
         }
-        if expected_current_version_id is not None:
-            payload["expected_current_version_id"] = expected_current_version_id
+        payload["expected_current_version_id"] = expected_current_version_id
         with self._connect(write=True) as connection:
             replay = self._replay(connection, "save_draft_version", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
@@ -413,10 +444,7 @@ class SqlContentRepository:
             current = self._get_content_item(connection, content_item_id)
             if current.status is ContentStatus.ARCHIVED:
                 raise ConflictError("Archived content cannot receive a new draft version.")
-            if (
-                expected_current_version_id is not None
-                and expected_current_version_id != (current.current_version_id or "source")
-            ):
+            if expected_current_version_id != (current.current_version_id or "source"):
                 raise ConflictError("A newer draft is available. Review it before saving your changes.")
             content_hash = _hash_text(body)
             if current.versions and current.versions[-1].content_hash == content_hash:
@@ -522,7 +550,7 @@ class SqlContentRepository:
             version = next((candidate for candidate in current.versions if candidate.id == version_id), None)
             if version is None:
                 raise NotFoundError(f"Draft version '{version_id}' was not found.")
-            if version.content_hash != expected_content_hash:
+            if version.content_hash != expected_content_hash or _hash_text(version.body) != expected_content_hash:
                 raise ConflictError("The draft content changed. Review the current content hash before approving it.")
             timestamp = _now().isoformat()
             connection.execute(
@@ -530,7 +558,8 @@ class SqlContentRepository:
                 INSERT INTO approvals
                     (id, content_item_id, version_id, content_hash, approved_at)
                 VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT DO NOTHING
+                ON CONFLICT(content_item_id, version_id, content_hash)
+                DO UPDATE SET approved_at = excluded.approved_at
                 """,
                 (uuid4().hex, content_item_id, version_id, expected_content_hash, timestamp),
             )
@@ -542,7 +571,7 @@ class SqlContentRepository:
                 connection,
                 content_item_id=content_item_id,
                 event_type="draft_approved",
-                details={"version_id": version_id, "content_hash": expected_content_hash},
+                details={"version_id": version_id, "content_hash": expected_content_hash, "actor": "owner"},
                 timestamp=timestamp,
             )
             result = self._get_content_item(connection, content_item_id)
@@ -582,6 +611,7 @@ class SqlContentRepository:
             if replay is not None:
                 return replay
             current = self._get_content_item(connection, content_item_id)
+            self._check_schedule(current)
             if current.status is ContentStatus.ARCHIVED:
                 raise ConflictError("Content item is already archived.")
             timestamp = _now().isoformat()
@@ -663,7 +693,10 @@ class SqlContentRepository:
             replay = self._replay(connection, "set_publication_plan", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
+            if planned_for.astimezone(UTC) <= _now():
+                raise WorkflowError("'planned_for' must be in the future.")
             current = self._get_content_item(connection, content_item_id)
+            self._check_schedule(current)
             if current.current_version_id != version_id or current.active_approval is None:
                 raise ConflictError("Only the currently approved exact draft version can be planned.")
 
@@ -675,7 +708,7 @@ class SqlContentRepository:
                 raise ConflictError("A published plan cannot be replaced.")
 
             timestamp = _now().isoformat()
-            plan_id = existing["id"] if existing is not None else uuid4().hex
+            plan_id = uuid4().hex
             connection.execute(
                 """
                 INSERT INTO publication_plans
@@ -683,6 +716,8 @@ class SqlContentRepository:
                      external_confirmation_note, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)
                 ON CONFLICT(content_item_id) DO UPDATE SET
+                    id = excluded.id,
+                    created_at = excluded.created_at,
                     version_id = excluded.version_id,
                     planned_for = excluded.planned_for,
                     timezone = excluded.timezone,
@@ -718,19 +753,21 @@ class SqlContentRepository:
         *,
         content_item_id: str,
         plan_id: str,
+        version_id: str,
         confirmation_note: str,
         idempotency_key: str,
     ) -> ContentItemDetail:
         payload = {
             "content_item_id": content_item_id,
             "plan_id": plan_id,
+            "version_id": version_id,
             "confirmation_note": confirmation_note,
         }
         with self._connect(write=True) as connection:
             replay = self._replay(connection, "confirm_external_schedule", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
-            plan = self._require_plan(connection, content_item_id, plan_id)
+            plan = self._approved_plan(connection, content_item_id, plan_id, version_id)
             if plan["status"] != PublicationPlanStatus.PLANNED.value:
                 raise ConflictError("Only an internally planned post can be confirmed as externally scheduled.")
             timestamp = _now().isoformat()
@@ -759,6 +796,7 @@ class SqlContentRepository:
         *,
         content_item_id: str,
         plan_id: str,
+        version_id: str,
         confirmation_note: str | None,
         idempotency_key: str,
         post_url: str | None = None,
@@ -766,6 +804,7 @@ class SqlContentRepository:
         payload = {
             "content_item_id": content_item_id,
             "plan_id": plan_id,
+            "version_id": version_id,
             "confirmation_note": confirmation_note,
         }
         if post_url is not None:
@@ -774,7 +813,7 @@ class SqlContentRepository:
             replay = self._replay(connection, "mark_published", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
-            plan = self._require_plan(connection, content_item_id, plan_id)
+            plan = self._approved_plan(connection, content_item_id, plan_id, version_id)
             if plan["status"] not in {
                 PublicationPlanStatus.PLANNED.value,
                 PublicationPlanStatus.SCHEDULED_EXTERNALLY.value,
@@ -807,13 +846,13 @@ class SqlContentRepository:
         *,
         content_item_id: str,
         version_id: str,
-        published_at: datetime,
+        published_at: datetime | None,
         timezone: str,
         post_url: str | None,
         confirmation_note: str | None,
         idempotency_key: str,
     ) -> ContentItemDetail:
-        published_at_iso = published_at.isoformat()
+        published_at_iso = published_at.isoformat() if published_at else None
         payload = {
             "content_item_id": content_item_id,
             "version_id": version_id,
@@ -826,7 +865,10 @@ class SqlContentRepository:
             replay = self._replay(connection, "record_direct_publication", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
+            # The server clock is an execution detail, never part of an omitted-time retry key.
+            published_at_iso = published_at_iso or _now().isoformat()
             current = self._get_content_item(connection, content_item_id)
+            self._check_schedule(current)
             if current.current_version_id != version_id or current.active_approval is None:
                 raise ConflictError("Only the currently approved exact draft version can be recorded as published.")
 
@@ -838,7 +880,8 @@ class SqlContentRepository:
                 raise ConflictError("This content item is already recorded as published.")
 
             timestamp = _now().isoformat()
-            plan_id = existing["id"] if existing is not None else uuid4().hex
+            plan_id = (existing["id"] if existing and existing["status"] == PublicationPlanStatus.PLANNED.value
+                       else uuid4().hex)
             # A direct post has no separate intention: the plan row records the confirmed fact itself.
             connection.execute(
                 """
@@ -847,6 +890,8 @@ class SqlContentRepository:
                      external_confirmation_note, published_at, post_url, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(content_item_id) DO UPDATE SET
+                    id = excluded.id,
+                    created_at = excluded.created_at,
                     version_id = excluded.version_id,
                     planned_for = excluded.planned_for,
                     timezone = excluded.timezone,
@@ -1107,6 +1152,43 @@ class SqlContentRepository:
         )
 
     @staticmethod
+    def _check_schedule(current: ContentItemDetail) -> None:
+        plan = current.publication_plan
+        if plan and (plan.status is PublicationPlanStatus.SCHEDULED_EXTERNALLY or
+                     (plan.status is PublicationPlanStatus.CANCELLED and plan.external_confirmation_note)):
+            raise ConflictError("Ellenőrizd a korábbi időzítést a LinkedInen, majd igazold vissza az ellenőrzést.")
+
+    def acknowledge_schedule(self, content_item_id: str, plan_id: str, idempotency_key: str) -> ContentItemDetail:
+        payload = {"content_item_id": content_item_id, "plan_id": plan_id}
+        with self._connect(write=True) as connection:
+            replay = self._replay(connection, "ack_schedule", idempotency_key, payload, ContentItemDetail)
+            if replay is not None:
+                return replay
+            plan = self._require_plan(connection, content_item_id, plan_id)
+            if plan["status"] != PublicationPlanStatus.CANCELLED.value or not plan["external_confirmation_note"]:
+                raise ConflictError("No outstanding external schedule for this plan.")
+            timestamp = _now().isoformat()
+            connection.execute(
+                "UPDATE publication_plans SET external_confirmation_note = NULL, updated_at = ? WHERE id = ?",
+                (timestamp, plan_id),
+            )
+            self._record_event(
+                connection, content_item_id=content_item_id, event_type="external_schedule_checked",
+                details={"plan_id": plan_id, "original_note": plan["external_confirmation_note"]}, timestamp=timestamp,
+            )
+            result = self._get_content_item(connection, content_item_id)
+            self._remember(connection, "ack_schedule", idempotency_key, payload, result)
+            return result
+
+    def _approved_plan(self, connection: Any, content_item_id: str, plan_id: str, version_id: str) -> Any:
+        plan = self._require_plan(connection, content_item_id, plan_id)
+        current = self._get_content_item(connection, content_item_id)
+        if (plan["version_id"] != version_id or current.current_version_id != version_id
+                or not current.active_approval or current.active_approval.version_id != version_id):
+            raise ConflictError("The plan no longer matches the approved version.")
+        return plan
+
+    @staticmethod
     def _require_plan(
         connection: Any,
         content_item_id: str,
@@ -1117,7 +1199,7 @@ class SqlContentRepository:
             (plan_id, content_item_id),
         ).fetchone()
         if plan is None:
-            raise NotFoundError(f"Publication plan '{plan_id}' was not found for this content item.")
+            raise ConflictError("This publication plan has changed. Review the current plan.")
         return plan
 
     def _get_content_item(self, connection: Any, content_item_id: str) -> ContentItemDetail:
@@ -1159,7 +1241,8 @@ class SqlContentRepository:
                 """,
                 (content_item_id, row["current_version_id"]),
             ).fetchone()
-        summary = self._summary_from_row(row)
+        published = plan_row["version_id"] if plan_row and plan_row["status"] == "published" else None
+        summary = self._summary_from_row(row, published)
         return ContentItemDetail(
             **summary.model_dump(),
             raw_input=row["raw_input"],
@@ -1252,8 +1335,9 @@ class SqlContentRepository:
         )
 
     @staticmethod
-    def _summary_from_row(row: Any) -> ContentItemSummary:
+    def _summary_from_row(row: Any, published_version_id: str | None = None) -> ContentItemSummary:
         return ContentItemSummary(
+            published_version_id=published_version_id,
             id=row["id"],
             title=row["title"],
             source_kind=ContentSourceKind(row["source_kind"]),

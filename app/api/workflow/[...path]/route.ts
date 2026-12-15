@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { normalizeContentOpsError } from "@/lib/contentops-contract";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const PYTHON_BACKEND_URL = process.env.PYTHON_BACKEND_URL ?? "http://localhost:8000";
+const PYTHON_BACKEND_URL = process.env.PYTHON_BACKEND_URL ?? "http://127.0.0.1:8000";
 const CONTENTOPS_TIMEOUT_MS = 10_000;
 const ALLOWED_ROOTS = new Set(["content-items", "writing-profile"]);
 
@@ -18,6 +18,11 @@ async function forward(request: Request, context: RouteContext) {
     );
   }
 
+  const origin = request.headers.get("origin");
+  if (request.method !== "GET" && origin &&
+      (!URL.canParse(origin) || new URL(origin).host !== request.headers.get("host"))) {
+    return NextResponse.json({ error: "Érvénytelen kérés.", code: "origin_mismatch", requestId }, { status: 403 });
+  }
   const encodedPath = path.map((segment) => encodeURIComponent(segment)).join("/");
   const query = new URL(request.url).search;
 
@@ -26,16 +31,18 @@ async function forward(request: Request, context: RouteContext) {
     const session = supabase ? (await supabase.auth.getSession()).data.session : null;
     if (supabase && !session?.access_token) {
       return NextResponse.json(
-        { error: "Your session has expired. Sign in again.", code: "authentication_required", requestId },
+        { error: "A munkamenet lejárt. Jelentkezz be újra.", code: "authentication_required", requestId },
         { status: 401, headers: { "X-Request-ID": requestId } }
       );
     }
     const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
+    const ownerCode = !session && path.at(-1) === "approval" ? request.headers.get("X-Owner-Code") : null;
     const backendResponse = await fetch(`${PYTHON_BACKEND_URL}/${encodedPath}${query}`, {
       method: request.method,
       headers: {
         "Content-Type": "application/json",
         "X-Request-ID": requestId,
+        ...(ownerCode ? { "X-Owner-Code": ownerCode } : {}),
         ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
       },
       body: body || undefined,
@@ -44,7 +51,9 @@ async function forward(request: Request, context: RouteContext) {
     });
     const data: unknown = await backendResponse.json().catch(() => null);
     if (!backendResponse.ok) {
-      const error = normalizeContentOpsError(data, requestId);
+      const error = backendResponse.status === 403 && path.at(-1) === "approval" && !session
+        ? { error: "Hibás jóváhagyási kód. Nyomd meg a K billentyűt az indítóablakban, vagy ellenőrizd a kódot az API termináljában.", code: "owner_code", requestId }
+        : normalizeContentOpsError(data, requestId);
       return NextResponse.json(error, {
         status: backendResponse.status,
         headers: { "X-Request-ID": error.requestId }
@@ -56,12 +65,12 @@ async function forward(request: Request, context: RouteContext) {
     });
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-    console.error("Workflow backend request failed", { requestId, timedOut, error });
+    console.error("Workflow backend request failed", { requestId, timedOut });
     return NextResponse.json(
       {
         error: timedOut
-          ? "The content workflow did not respond in time."
-          : "The content workflow is unavailable. Start the Python backend on port 8000 and try again.",
+          ? "A szerver nem válaszolt időben. Ellenőrizd a mentést, mielőtt újra próbálkozol."
+          : "A szerver nem érhető el. Ellenőrizd a ContentOps indítóablakát.",
         code: timedOut ? "backend_timeout" : "backend_unavailable",
         requestId
       },

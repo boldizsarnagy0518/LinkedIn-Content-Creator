@@ -38,7 +38,7 @@ export function AuthorMemoryDialog({ onClose }: { onClose: () => void }) {
   }
   return <Modal titleId="author-memory-title" onClose={close}>
     <header className={styles.dialogHeader}>
-      <div><p className={styles.eyebrow}>A saját hangod alapjai</p><h2 id="author-memory-title">Profil és korábbi posztok</h2></div>
+      <h2 id="author-memory-title">Profil és korábbi posztok</h2>
       <button className={styles.iconButton} onClick={close} disabled={busy} aria-label="Bezárás">×</button>
     </header>
     <form className={styles.captureForm} onSubmit={save}>
@@ -59,9 +59,9 @@ export function AuthorMemoryDialog({ onClose }: { onClose: () => void }) {
           <button type="button" className={styles.secondaryButton} onClick={() => { if (window.confirm("Eltávolítod ezt a posztot a gyűjteményből?")) update({ ...memory, past_posts: memory.past_posts.filter((_, i) => i !== index) }); }}>Poszt eltávolítása</button>
         </fieldset>)}
         <button type="button" className={styles.secondaryButton} disabled={busy || memory.past_posts.length >= 50} onClick={() => update({ ...memory, past_posts: [{ title: "", body: "", topics: "", use_as_example: true }, ...memory.past_posts] })}>Korábbi poszt hozzáadása ({memory.past_posts.length}/50)</button>
-        <p className={styles.handoffNote}>Írás előtt az MCP átadja a hátteredet, az első kiválasztott mintákat és az alkalmazásban jóváhagyott szövegeidet. A hangprofilban megadott kifejezett kéréseid elsőbbséget élveznek.</p>
+        <p className={styles.handoffNote}>Írás előtt az MCP átadja a hátteredet, az első kiválasztott mintákat és az alkalmazásban jóváhagyott szövegeidet. Az írási beállításoknál megadott kifejezett kéréseid elsőbbséget élveznek.</p>
         <button className={styles.primaryButton} disabled={busy || !dirty || memory.past_posts.some((post) => !post.title.trim() || !post.body.trim())}>{busy ? "Mentés…" : "Profil és posztok mentése"}</button>
-        {saved && <p role="status">Elmentve. A következő MCP-s draftkérés már használhatja.</p>}
+        {saved && <p role="status">Elmentve. A következő MCP-kérés már használhatja.</p>}
       </>}
     </form>
   </Modal>;

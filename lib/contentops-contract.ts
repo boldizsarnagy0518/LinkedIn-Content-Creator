@@ -52,6 +52,7 @@ function normalizeContentItemSummaryRecord(value: Record<string, unknown>): Cont
     title: readString(value.title, "title"),
     sourceKind,
     status,
+    publishedVersionId: readOptionalString(value.published_version_id ?? value.publishedVersionId, "published_version_id"),
     currentVersionId: readOptionalString(value.current_version_id ?? value.currentVersionId, "current_version_id"),
     createdAt: readString(value.created_at ?? value.createdAt, "created_at"),
     updatedAt: readString(value.updated_at ?? value.updatedAt, "updated_at")
@@ -237,14 +238,14 @@ export function normalizeContentItemList(value: unknown): ContentItemListRespons
 export function normalizeContentOpsError(value: unknown, fallbackRequestId: string): ApiErrorResponse {
   if (!isRecord(value)) {
     return {
-      error: "The content workflow returned an unexpected error.",
+      error: "A szerver váratlan választ adott. Ellenőrizd a mentést.",
       code: "unexpected_backend_error",
       requestId: fallbackRequestId
     };
   }
 
   return {
-    error: typeof value.error === "string" ? value.error : "The content workflow could not complete the request.",
+    error: typeof value.error === "string" ? value.error : "A művelet nem sikerült. Ellenőrizd az adatokat, és próbáld újra.",
     code: typeof value.code === "string" ? value.code : "content_workflow_error",
     requestId:
       typeof value.request_id === "string"

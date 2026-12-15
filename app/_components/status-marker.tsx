@@ -3,9 +3,9 @@ import styles from "@/app/workspace.module.css";
 
 const workflowLabels: Record<ContentWorkflowStatus, string> = {
   captured: "Ötlet",
-  draft: "Draft",
+  draft: "Vázlat",
   changes_requested: "Javítandó",
-  approved: "Kész",
+  approved: "Jóváhagyva",
   archived: "Archivált"
 };
 

@@ -12,9 +12,7 @@ from app.content.service import ContentWorkflowService
 def test_stale_editor_cannot_save_over_newer_work(tmp_path: Path) -> None:
     service = ContentWorkflowService(SQLiteContentRepository(tmp_path / "editor.db"))
     item = service.capture_idea("A walking idea", "capture-editor-001")
-    first = service.save_draft_version(
-        item.id, "First draft", "draft-editor-001", expected_current_version_id="source"
-    )
+    first = service.save_draft_version(item.id, "First draft", "draft-editor-001", expected_current_version_id="source")
     with pytest.raises(ConflictError, match="newer draft"):
         service.save_draft_version(item.id, "Stale draft", "draft-editor-002", expected_current_version_id="source")
     second = service.save_draft_version(
@@ -34,7 +32,9 @@ def test_parallel_approval_and_save_cannot_leave_an_approved_unreviewed_version(
     approving = ContentWorkflowService(approving_repo)
     writing = ContentWorkflowService(SQLiteContentRepository(path))
     item = writing.capture_idea("A concurrent idea", "capture-race-001")
-    version = writing.save_draft_version(item.id, "First draft", "draft-race-001").versions[-1]
+    version = writing.save_draft_version(
+        item.id, "First draft", "draft-race-001", expected_current_version_id="source"
+    ).versions[-1]
     read_done, release_read, write_started, write_finished = Event(), Event(), Event(), Event()
     original = approving_repo._get_content_item
     paused = False
@@ -53,7 +53,9 @@ def test_parallel_approval_and_save_cannot_leave_an_approved_unreviewed_version(
     def save():
         write_started.set()
         try:
-            return writing.save_draft_version(item.id, "Second draft", "draft-race-002")
+            return writing.save_draft_version(
+                item.id, "Second draft", "draft-race-002", expected_current_version_id=version.id
+            )
         finally:
             write_finished.set()
 

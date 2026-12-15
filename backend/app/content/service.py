@@ -65,13 +65,26 @@ class ContentWorkflowService:
     def get_content_item(self, content_item_id: str) -> ContentItemDetail:
         return self.repository.get_content_item(self._required(content_item_id, "content_item_id"))
 
+    def add_source(
+        self, *, content_item_id: str, url: str, title: str | None, note: str,
+        expected_current_version_id: str, idempotency_key: str,
+    ) -> ContentItemDetail:
+        normalized = self._http_url(url)
+        if urlsplit(normalized).username is not None or len(normalized) > 2000 or len(note) > 2000:
+            raise WorkflowError("Use a public link and a short claim (up to 2000 characters each).")
+        return self.repository.add_source(
+            content_item_id=content_item_id, url=normalized, title=self._optional(title),
+            note=self._required(note, "note"), expected_current_version_id=expected_current_version_id,
+            idempotency_key=idempotency_key,
+        )
+
     def save_draft_version(
         self,
         content_item_id: str,
         body: str,
         idempotency_key: str,
+        expected_current_version_id: str,
         change_summary: str | None = None,
-        expected_current_version_id: str | None = None,
     ) -> ContentItemDetail:
         return self.repository.save_draft_version(
             content_item_id=self._required(content_item_id, "content_item_id"),
@@ -141,6 +154,9 @@ class ContentWorkflowService:
     def get_writing_context(self, max_examples: int) -> WritingContext:
         return self.repository.get_writing_context(max_examples=max_examples)
 
+    def acknowledge_schedule(self, content_item_id: str, plan_id: str, idempotency_key: str) -> ContentItemDetail:
+        return self.repository.acknowledge_schedule(content_item_id, plan_id, idempotency_key)
+
     def set_publication_plan(
         self,
         content_item_id: str,
@@ -152,8 +168,6 @@ class ContentWorkflowService:
         timezone_name = self._timezone(timezone)
         if planned_for.tzinfo is None or planned_for.utcoffset() is None:
             raise WorkflowError("'planned_for' must include a UTC offset.")
-        if planned_for.astimezone(UTC) <= datetime.now(UTC):
-            raise WorkflowError("'planned_for' must be in the future.")
         return self.repository.set_publication_plan(
             content_item_id=self._required(content_item_id, "content_item_id"),
             version_id=self._required(version_id, "version_id"),
@@ -166,11 +180,13 @@ class ContentWorkflowService:
         self,
         content_item_id: str,
         plan_id: str,
+        version_id: str,
         confirmation_note: str,
         idempotency_key: str,
     ) -> ContentItemDetail:
         return self.repository.confirm_external_schedule(
             content_item_id=self._required(content_item_id, "content_item_id"),
+            version_id=self._required(version_id, "version_id"),
             plan_id=self._required(plan_id, "plan_id"),
             confirmation_note=self._required(confirmation_note, "confirmation_note"),
             idempotency_key=self._required(idempotency_key, "idempotency_key"),
@@ -180,12 +196,14 @@ class ContentWorkflowService:
         self,
         content_item_id: str,
         plan_id: str,
+        version_id: str,
         idempotency_key: str,
         confirmation_note: str | None = None,
         post_url: str | None = None,
     ) -> ContentItemDetail:
         return self.repository.mark_published(
             content_item_id=self._required(content_item_id, "content_item_id"),
+            version_id=self._required(version_id, "version_id"),
             plan_id=self._required(plan_id, "plan_id"),
             confirmation_note=self._optional(confirmation_note),
             post_url=self._linkedin_post_url(post_url),
@@ -214,7 +232,7 @@ class ContentWorkflowService:
         return self.repository.record_direct_publication(
             content_item_id=self._required(content_item_id, "content_item_id"),
             version_id=self._required(version_id, "version_id"),
-            published_at=moment.astimezone(UTC),
+            published_at=moment.astimezone(UTC) if published_at else None,
             timezone=timezone_name,
             post_url=self._linkedin_post_url(post_url),
             confirmation_note=self._optional(confirmation_note),

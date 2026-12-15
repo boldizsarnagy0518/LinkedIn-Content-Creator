@@ -1,33 +1,163 @@
-:root {
-  color-scheme: light;
-  --paper: #f4f5f2;
-  --paper-bright: #fcfcf8;
-  --paper-muted: #e8ebe6;
-  --ink: #161817;
-  --ink-soft: #555a56;
-  --line: #c7ccc7;
-  --coral: #d84f3d;
-  --petrol: #176b69;
-  --mustard: #c59218;
-  --focus: #0c6d98;
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter/inter-latin-ext-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+0300-036F;
+}
+@font-face {
+  font-family: "Source Serif";
+  src: url("/fonts/source-serif-4/source-serif-4-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif";
+  src: url("/fonts/source-serif-4/source-serif-4-latin-ext-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+0300-036F;
 }
 
-* { box-sizing: border-box; }
-html { min-width: 320px; background: var(--paper); }
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --tint: #f5f6fa;
+  --hover: #eceff6;
+  --selected: #e4e9fc;
+  --ink: #181d2b;
+  --body: #283043;
+  --soft: #5e687d;
+  --line: #e1e4ec;
+  --edge: #c4cbd9;
+  --accent: #3547bd;
+  --accent-strong: #26369c;
+  --accent-ink: #fff;
+  --green: #147461;
+  --approved-ink: #fff;
+  --amber: #975110;
+  --warn: #fff4e2;
+  --bad: #a33044;
+  --deleted: #ffe3e5;
+  --inserted: #d7f6e8;
+  --focus: #485ce6;
+  --shadow: 0 16px 54px #151b3421, 0 3px 9px #151b3409;
+  --serif: "Source Serif", Georgia, serif;
+  --rail: clamp(278px, 21vw, 332px);
+  --margin: clamp(290px, 22vw, 368px);
+  --top: 68px;
+}
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #191c24;
+  --tint: #13161e;
+  --hover: #262b38;
+  --selected: #293457;
+  --ink: #f2f3f8;
+  --body: #dcdeea;
+  --soft: #abb3c6;
+  --line: #313744;
+  --edge: #4a5266;
+  --accent: #a3b3ff;
+  --accent-strong: #c1ccff;
+  --accent-ink: #111e56;
+  --green: #79d6b7;
+  --approved-ink: #092d23;
+  --amber: #ffc088;
+  --warn: #3c2b21;
+  --bad: #ff9aa8;
+  --deleted: #532737;
+  --inserted: #1c463a;
+  --focus: #b7c5ff;
+  --shadow: 0 20px 70px #0005;
+}
+* {
+  box-sizing: border-box;
+}
+html,
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  letter-spacing: 0;
+  font:
+    14px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
 }
-
-button, textarea, input, select { color: inherit; font: inherit; letter-spacing: 0; }
-button, a { -webkit-tap-highlight-color: transparent; }
-button { border: 0; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  min-width: 0;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:disabled,
+input:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.57;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-::selection { background: #f6c7be; color: var(--ink); }
+::selection {
+  background: var(--selected);
+  color: var(--ink);
+}
+::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+svg {
+  flex-shrink: 0;
+}
+.lucide {
+  stroke-width: 1.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

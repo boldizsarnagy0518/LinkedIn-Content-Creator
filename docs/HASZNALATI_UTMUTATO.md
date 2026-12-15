@@ -2,6 +2,8 @@
 
 A ContentOps a saját LinkedIn-szerkesztőséged: megőrzi az ötleteidet, a profilodat, a régi posztjaidat és a készülő szövegek változatait. Egy AI-asszisztens (Claude Code, Claude, Codex vagy ChatGPT) kutat és ír, az alkalmazás pedig tárolja a munkát és segít átnézni. A végső döntés és a publikálás nálad marad.
 
+A [41 pontos próba](PROBA_HU.md) külön tesztadatbázissal indul, így a saját bejegyzéseid érintetlenek maradnak. A [helyi indítást](INDITAS.md) követően az [első próba](FIRST_TRIAL_HU.md) végigvezet egy jegyzeten. A saját beszélgetésedhez a szerkeszthető kérés is elegendő.
+
 ## Melyik részt mire használod?
 
 | Rész | Feladata | Mikor használod? |
@@ -19,15 +21,15 @@ A Supabase és a Vercel nem írja meg a posztot. A projekt nem hív modell-API-t
 
 ## 1. Első beállítás: ki vagy, és hogyan írsz?
 
-A fejléc **személyikonja → Profil és korábbi posztok** ablakban add meg:
+A **Beállítások → Profil és korábbi posztok** ablakban add meg:
 
 - mivel foglalkozol, milyen tapasztalatokra támaszkodhatsz;
 - miről szeretsz írni és mi a célod a posztolással;
 - néhány saját, már megírt posztod teljes szövegét és témáját.
 
-Példa háttérre: „Python- és webfejlesztést tanulok. Saját projektek építésén keresztül mutatom meg, mit értettem meg és hol hibáztam. Nem szeretnék több szakmai tapasztalatot sugallni, mint amennyim ténylegesen van.” A saját tényeidet írd be, ne ezt tekintsd kész profilnak.
+Kiindulásként leírhatod, hogy adatmérnökként milyen problémákat szeretsz megoldani. A saját tapasztalatodat különítsd el a szakmai véleményedtől. Ügyféladatot, belső mérőszámot vagy azonosítható edzői történetet ne adj meg.
 
-A **Hangprofil** fülön külön állítod be a stílusutasítást, a célközönséget és a nyelvet. Például: „Rövid bekezdések, konkrét megfigyelések, közvetlen hang. Ne legyen motivációs közhely vagy kötelező zárókérdés.”
+A **Beállítások → Írási stílus** részen külön állítod be a stílusutasítást, a célközönséget és a nyelvet. Például: „Rövid bekezdések, konkrét megfigyelések, közvetlen hang. Ne legyen motivációs közhely vagy kötelező zárókérdés.”
 
 **A profil és a posztgyűjtemény mentése külön művelet a hangprofil mentésétől.** Mindkét felületen nyomd meg a saját mentésgombot.
 
@@ -38,13 +40,12 @@ Legfeljebb 50 posztot tárolhatsz. Minden posztnál kikapcsolható a **Használj
 Írás előtt az asszisztens a következőket kapja az MCP-től:
 
 - a szakmai hátteredet és a hangprofilodat;
-- alapértelmezésben az első 5 engedélyezett régi posztot;
 - az engedélyezett régi posztok teljes cím- és témalistáját;
-- legfeljebb 5, az alkalmazásban jóváhagyott szövegmintát.
+- alapértelmezésben egy engedélyezett korábbi posztot és egy jóváhagyott szöveget. A kért mennyiség könyvtáranként 0–10 között állítható.
 
-A host kérésére a minták száma gyűjteményenként 10-ig növelhető; a teljes gyűjteményt külön is lekérheti. Az újonnan hozzáadott poszt a lista elejére kerül. Ez nem modellbetanítás: az asszisztens minden alkalommal a mentett kontextusból dolgozik. A minőséget a saját mintáiddal kell kipróbálni; nem garantált, hogy elsőre pontosan eltalálja a hangodat.
+A teljes gyűjteményt a webes felületen kezelheted. Az MCP nem kap hozzá külön kezelőeszközt. Az újonnan hozzáadott minta a lista elejére kerül. Az asszisztens a megadott kontextusból ír. Ellenőrizd a hangnemet a saját példáiddal.
 
-A régi posztokat bemásolod az alkalmazásba, vagy a csatlakoztatott asszisztenstől kéred a mentésüket. Automatikus LinkedIn-letöltés nincs.
+A régi posztokat a **Profil és korábbi posztok** ablakban adhatod hozzá. Az asszisztens ezt a gyűjteményt nem módosíthatja.
 
 ## 2. Séta közben eszedbe jut valami
 
@@ -52,7 +53,7 @@ Nyisd meg az **Új ötlet** ablakot. Írd le néhány mondatban a felismerést; 
 
 **Mentés későbbre:** a gondolat bekerül a gyűjteménybe. Nem indul generálás, nem kell rögtön posztot készítened belőle.
 
-**Mentés és draftkérés:** az ötlet először elmentődik. Ezután kapsz egy előkészített kérést, amely tartalmazza a tétel azonosítóját és a szükséges MCP-lépéseket. Másold be és küldd el ott, ahol a ContentOps MCP csatlakoztatva van: helyben a legegyszerűbb egy új Claude Code session a repository mappájában.
+**Mentés és AI-kérés** után két út közül választhatsz. A **ChatGPT / Claude** nézet a másolható szöveget mutatja. Ellenőrizd a személyes részleteket, szükség esetén írd át a kérést, majd küldd el a saját beszélgetésedben. Az elkészült szöveget illeszd be a szerkesztőbe. Az **MCP-kapcsolat** nézetben egy [csatlakoztatott asszisztens](MCP_IDEA_WORKFLOW.md) lekérheti a tételt és visszamentheti az új változatot. A két nézőpontot kérő kapcsolóval előbb irányt választhatsz.
 
 A gombnyomás és a másolás nem indít önálló AI-háttérfeladatot. A munka az asszisztensnél, az elküldött kérés után indul. A webre visszatérve, illetve látható lapon 15 másodpercenként az alkalmazás ellenőrzi az új változatokat.
 
@@ -66,25 +67,35 @@ A kiválasztott témához kérj mentett kutatási jegyzetet és forráslinkeket 
 
 Az app tárolja a forrásokat, de nem végez önálló webkeresést vagy automatikus forrásminősítést. A link megléte nem bizonyítja a szöveg igazságát. Átnézéskor ellenőrizd a konkrét állítást és a forrás dátumát.
 
+A **Források** alatt válaszd a **Forrás hozzáadása** lehetőséget. Írd be a linket, az ellenőrizendő állítást és szükség esetén a dátumot. A forrást neked kell ellenőrizned. Jóváhagyott vagy archivált tételhez nem csatolható új forrás.
+
 ## 4. Szerkesztés és visszajelzés
 
-Válassz egy tételt az **Ötletek és szövegek** listából. A kereső a címekben keres; az állapotszűrők az ötleteket, draftokat, javítandó, kész és archivált tételeket különítik el.
+Újranyitáskor a böngésző az utolsó megnyitott, még aktív bejegyzést keresi a legutóbbi száz között. A **Ctrl K** a címkeresőbe visz. Ékezetek nélkül is kereshetsz. A nyílbillentyűkkel válassz, majd nyomj Entert. A lista szűrése közben a kézirat nyitva marad. Telefonon a bal nyíl mutatja a listát, a **+** új ötletet nyit. A lista alján válthatsz világos és sötét téma között.
 
-A középső szerkesztőben kézzel is írhatsz teljes szöveget. Az **Új verzió mentése** új változatot hoz létre; az előző verzió megmarad. A verziósorban visszanézheted és összehasonlíthatod őket. A másolás a látható szöveget másolja.
+Az **Alt N** új ötletet nyit. A fókusznézetet a felső sarkok ikonjával vagy az **Alt F** billentyűkkel kapcsolhatod be. Az **Esc** bezárja az aktuális panelt vagy kilép a fókusznézetből. A **Források** nyitott könyvet ábrázoló gombja az eredeti ötletet és a hozzá tartozó jegyzeteket mutatja. Az **AI-kérés** üzenetikonjával készítheted elő a ChatGPT-nek vagy Claude-nak szánt kérést. Mentett ötletnél telefonon a **Kérés előkészítése** gombot keresd.
 
-Az **Átnézés → Mit változtatnál?** mezőben konkrét visszajelzést adj, majd válaszd a **Visszajelzés és draftkérés** műveletet. A visszajelzés elmentődik, a javítási kérést ismét az asszisztensnek kell elküldeni.
+Írás közben az alkalmazás az adott böngészőben őrzi a munkapéldányt. A **Mentés** vagy a **Ctrl S** ment új, számozott változatot az adatbázisba. A másik eszközön és az MCP-ben ez a verzió látszik. A verziószámra kattintva eléred a korábbi szövegeket. Az **Összehasonlítás** az áthúzott törléseket és az aláhúzott betoldásokat is mutatja. Ha időközben új változat érkezik, nézd át az eltéréseket, mielőtt kiválasztod, melyikből dolgozol tovább.
+
+A **⋯** menüben elérhető a szerkesztési másolat, az eredeti ötlet újrafelhasználása, az eseménynapló és az archiválás. Közzétételhez mindig a jóváhagyott példányt másold. A **Megjelent posztok** szűrőből kiválasztott bejegyzés **Eredmények** gombja megnyitja a kézzel felvett méréseket.
+
+Az **Átnézés → Mit változtatnál?** mezőben konkrét visszajelzést adj, majd válaszd a **Mentés és AI-kérés** műveletet. A visszajelzés elmentődik, a javítási kérést ismét az asszisztensnek kell elküldeni.
 
 Példa: „A bevezetés túl általános. Induljon a konkrét hibámból; az utolsó bekezdés pedig ne adjon tanácsot másoknak.” Ha ez minden jövőbeli szövegre vonatkozó szabály, a hangprofilban is rögzítsd. Egyetlen draft visszajelzése nem válik automatikusan tartós személyes preferenciává.
 
 ## 5. Jóváhagyás és közzététel
 
+A **ContentOps.cmd** indítóablakában nyomj K-t, majd a 15 másodpercig látható kódot az **Átnézés** részen add meg. Kézi indításnál a kód az API termináljában látható. Újraindításkor új kódot kapsz. A kódot ne küldd el az asszisztensnek. A **Jóváhagyott szöveg másolása** már terv nélkül is használható.
+
 A **vN jóváhagyása** mindig egy konkrét mentett szövegverzióra vonatkozik. Mentetlen módosítást, korábbi verziót vagy feloldatlan szerkesztési ütközést nem lehet jóváhagyni. Egy új változat mentése a korábbi jóváhagyást érvényteleníti.
 
-A **Megjelenés** fülön megadhatod a tervezett időpontot. Ez egy belső terv; az alkalmazás nem fog magától posztolni. Másold ki a jóváhagyott változatot, nyisd meg a LinkedInt, és ott végezd el a közzétételt vagy időzítést.
+A **Megjelenés** panelen megadhatod a tervezett időpontot. Ez egy belső terv; az alkalmazás nem fog magától posztolni. Másold ki a jóváhagyott változatot, nyisd meg a LinkedInt, és ott végezd el a közzétételt vagy időzítést.
 
 Ha terv nélkül, rögtön kiposztoltad a jóváhagyott szöveget, a **Most tettem közzé** gombbal rögzítheted. Mindkét úton megadhatod a poszt LinkedIn-linkjét is; az alkalmazás ezt csak eltárolja és megjeleníti, sosem nyitja meg vagy olvassa a LinkedInt.
 
-Ezután a ContentOpsban igazold vissza, ami valóban megtörtént:
+Ha egy már időzített szöveget módosítasz, a korábbi időzítés a LinkedInen aktív maradhat. Ellenőrizd ott, majd igazold vissza a műhelyben. Az alkalmazás csak a saját tervét érvényteleníti.
+
+A következő állapotokat a műhelyben látod.
 
 | Állapot | Jelentés |
 | --- | --- |
@@ -105,9 +116,9 @@ A megjelenés után kézzel rögzítheted a megtekintéseket, reakciókat, hozz�
 
 Ha az asszisztens közben új verziót ment, miközben te szerkesztesz, az app jelzi az ütközést. Hasonlítsd össze a szövegeket, és dönts arról, melyikből dolgozol tovább. A profilgyűjtemény párhuzamos módosítása is ütközési hibát ad; mentés nélkül ne zárd be a saját változatodat, előbb másold ki, ha szükséges.
 
-Az **Exportálás** JSON-fájlt készít a szerverre mentett munkatérből, beleértve a profilt és a régi posztokat. Ez kézi export, nem automatikus biztonsági mentés. A JSON visszaimportálására jelenleg nincs felület, és a helyi adatok nem költöznek át automatikusan a felhőbe.
+A teljes helyreállításhoz készíts [SQLite-másolatot](RECOVERY.md). A **Beállítások → Exportálás** JSON-fájlt készít a szerverre mentett munkatérből, beleértve a profilt és a régi posztokat. Ez kézi export, nem automatikus biztonsági mentés. A JSON visszaimportálására jelenleg nincs felület, és a helyi adatok nem költöznek át automatikusan a felhőbe.
 
-Az **Archiválás** kiveszi a tételt az aktív munkából, az Archívum szűrő alatt megmarad. A **Napló** az adott tétel mentett műveleteit mutatja.
+Az **Archiválás** kiveszi a tételt az aktív munkából, az Archívum szűrő alatt megmarad. Az **Eseménynapló** az adott tétel mentett műveleteit mutatja.
 
 ## 7. Helyi vagy telefonos használat?
 

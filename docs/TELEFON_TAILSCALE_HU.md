@@ -4,6 +4,8 @@ Ezzel a beállítással a telefonodról, bárhonnan (mobilneten is) eléred a g�
 
 **Feltétel:** a gépednek bekapcsolva és ébren kell lennie, amikor a telefonról használod.
 
+A webhez csak saját, megbízható eszközöknek adj hozzáférést. A helyi alkalmazás bejelentkezés nélkül elérhető a hozzáférésre jogosult eszközökön. A jóváhagyáshoz az [indítóablakban](INDITAS.md) a K billentyűvel kérheted a kódot. Kézi indításnál az API termináljában látod. A kódot kizárólag az Átnézés részen add meg.
+
 ## 1. Egyszeri beállítás
 
 1. **Gépen:** telepítsd a Tailscale-t a [tailscale.com/download](https://tailscale.com/download) oldalról, vagy PowerShellből:
@@ -57,7 +59,7 @@ Első alkalommal a Tailscale kérheti, hogy engedélyezd a HTTPS-tanúsítványo
 | --- | --- |
 | Ötlet rögzítése, draft átnézése, jóváhagyás telefonon | ✅ |
 | Draftírás Claude Code-dal a gépen | ✅ |
-| Claude mobilapp vagy ChatGPT közvetlenül a ContentOps-szal | ❌ Ehhez felhős telepítés kell ([DEPLOYMENT_HU.md](DEPLOYMENT_HU.md)) |
+| Claude mobilapp vagy ChatGPT közvetlenül a ContentOps-szal | A privát webcím önmagában nem MCP-kapcsolat. Használd a másolható kérést vagy olvasd el a [kapcsolati útmutatót](MCP_IDEA_WORKFLOW.md). |
 | Elérés kikapcsolt gép mellett | ❌ |
 
-Ha két hét használat után a telefonos és mobil-Claude-os használat valódi igény, a felhős telepítés a [DEPLOYMENT_HU.md](DEPLOYMENT_HU.md) szerint jöhet. A kód mindkettőt támogatja.
+A valódi telefonos hozzáférést a saját eszközeiden kell kipróbálnod. Az alkalmazás mobilnézetét böngészőben teszteltük.

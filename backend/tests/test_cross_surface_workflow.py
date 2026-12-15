@@ -14,7 +14,7 @@ from app.content.service import ContentWorkflowService
 from app.main import app
 
 
-def test_pwa_capture_can_complete_the_full_mcp_review_workflow(tmp_path: Path) -> None:
+def test_api_capture_mcp_revision_and_owner_approval(tmp_path: Path) -> None:
     database_path = tmp_path / "cross-surface-contentops.db"
     application_service = ContentWorkflowService(SQLiteContentRepository(database_path))
     app.dependency_overrides[get_content_workflow_service] = lambda: application_service
@@ -82,9 +82,9 @@ def test_pwa_capture_can_complete_the_full_mcp_review_workflow(tmp_path: Path) -
                     assert listed.structured_content is not None
                     assert any(item["id"] == content_item_id for item in listed.structured_content["items"])
 
-                    await mcp_client.call_tool(
-                        "contentops_update_writing_profile",
-                        {
+                    profile = application_client.put(
+                        "/writing-profile",
+                        json={
                             "style_instructions": (
                                 "Write concretely, avoid hype, and explain the engineering trade-off."
                             ),
@@ -93,6 +93,7 @@ def test_pwa_capture_can_complete_the_full_mcp_review_workflow(tmp_path: Path) -
                             "idempotency_key": "cross-surface-profile",
                         },
                     )
+                    assert profile.status_code == 200
                     writing_context = await mcp_client.call_tool(
                         "contentops_get_writing_context",
                         {"max_examples": 5},
@@ -109,6 +110,7 @@ def test_pwa_capture_can_complete_the_full_mcp_review_workflow(tmp_path: Path) -
                                 "It becomes credible when it preserves the source idea, revisions, feedback, and the "
                                 "exact version a human approved. That workflow state is the real engineering work."
                             ),
+                            "expected_current_version_id": "source",
                             "change_summary": "Initial host-written draft",
                             "idempotency_key": "cross-surface-draft-v1",
                         },
@@ -138,6 +140,7 @@ def test_pwa_capture_can_complete_the_full_mcp_review_workflow(tmp_path: Path) -
                                 "exact version a human approved. You can resume the work from ChatGPT, Codex, or the "
                                 "web app without losing context or approving stale copy."
                             ),
+                            "expected_current_version_id": first_version["id"],
                             "change_summary": "Added the cross-client user benefit",
                             "idempotency_key": "cross-surface-draft-v2",
                         },
@@ -145,21 +148,16 @@ def test_pwa_capture_can_complete_the_full_mcp_review_workflow(tmp_path: Path) -
                     assert revised_draft.structured_content is not None
                     current_version = revised_draft.structured_content["versions"][-1]
 
-                    approved = await mcp_client.call_tool(
-                        "contentops_approve_draft",
-                        {
-                            "content_item_id": content_item_id,
-                            "version_id": current_version["id"],
-                            "expected_content_hash": current_version["content_hash"],
-                            "idempotency_key": "cross-surface-approval-v2",
-                        },
-                    )
-                    assert approved.structured_content is not None
-                    assert approved.structured_content["status"] == "approved"
                     return current_version["id"], current_version["content_hash"]
 
             approved_version_id, approved_hash = asyncio.run(run_host_workflow())
 
+            decision = application_client.post(
+                f"/content-items/{content_item_id}/approval", headers={"X-Owner-Code": app.state.owner_code},
+                json={"version_id": approved_version_id, "expected_content_hash": approved_hash,
+                      "human_confirmed": True, "idempotency_key": "owner-reviewed-v2"},
+            )
+            assert decision.status_code == 200
             final_response = application_client.get(f"/content-items/{content_item_id}")
             assert final_response.status_code == 200
             final_item = final_response.json()

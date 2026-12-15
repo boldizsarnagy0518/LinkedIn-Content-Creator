@@ -34,6 +34,11 @@ class ContentRepository(Protocol):
 
     def get_content_item(self, content_item_id: str) -> ContentItemDetail: ...
 
+    def add_source(
+        self, *, content_item_id: str, url: str, title: str | None, note: str,
+        expected_current_version_id: str, idempotency_key: str,
+    ) -> ContentItemDetail: ...
+
     def save_draft_version(
         self,
         *,
@@ -41,7 +46,7 @@ class ContentRepository(Protocol):
         body: str,
         change_summary: str | None,
         idempotency_key: str,
-        expected_current_version_id: str | None = None,
+        expected_current_version_id: str,
     ) -> ContentItemDetail: ...
 
     def request_changes(
@@ -77,6 +82,8 @@ class ContentRepository(Protocol):
 
     def get_writing_context(self, max_examples: int) -> WritingContext: ...
 
+    def acknowledge_schedule(self, content_item_id: str, plan_id: str, idempotency_key: str) -> ContentItemDetail: ...
+
     def set_publication_plan(
         self,
         *,
@@ -92,6 +99,7 @@ class ContentRepository(Protocol):
         *,
         content_item_id: str,
         plan_id: str,
+        version_id: str,
         confirmation_note: str,
         idempotency_key: str,
     ) -> ContentItemDetail: ...
@@ -101,6 +109,7 @@ class ContentRepository(Protocol):
         *,
         content_item_id: str,
         plan_id: str,
+        version_id: str,
         confirmation_note: str | None,
         idempotency_key: str,
         post_url: str | None = None,
@@ -111,7 +120,7 @@ class ContentRepository(Protocol):
         *,
         content_item_id: str,
         version_id: str,
-        published_at: datetime,
+        published_at: datetime | None,
         timezone: str,
         post_url: str | None,
         confirmation_note: str | None,

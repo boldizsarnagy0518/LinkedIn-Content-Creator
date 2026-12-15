@@ -1,4 +1,4 @@
 interface:
   display_name: "Content workflow"
-  short_description: "Capture, review, approve, and hand off content"
+  short_description: "Capture ideas, draft and revise for author review"
   default_prompt: "Use $manage-content-workflow to turn this idea into a reviewable draft."

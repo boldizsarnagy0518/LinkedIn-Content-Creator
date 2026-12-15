@@ -1,32 +1,11 @@
-# Első saját próba – kb. 10 perc
+# Első próba saját gépen
 
-A helyi web: http://127.0.0.1:3000. A háttérben a Python backendnek is futnia kell. A helyi használat nem igazolja az éles, felhős MCP-kapcsolatot.
+Az alábbi lépések a saját munkateredbe mentenek. Kitalált adatokhoz válaszd a [külön próbaadatbázist és a teljes ellenőrzőlistát](PROBA_HU.md).
 
-## Előkészítés
-
-1. A fejléc személyikonjánál töltsd ki a hátteredet és add hozzá 3–5 jellemző korábbi saját posztodat. Mentsd el, zárd be, majd nyisd újra: ugyanazt kell látnod.
-2. A Hangprofil panelen add meg a célközönséget és a stílusod fontos szabályait. Például: rövid bekezdések; saját megfigyelésből induljon; ne legyen erőltetett kérdés a végén. Mentsd el.
-
-## A webes folyamat
-
-3. Új ötlet → néhány saját mondat → Mentés későbbre. Az ötlet megmarad, de nem keletkezik AI-draft.
-4. Nyisd meg az ötletet, írj egy rövid szöveget a szerkesztőbe, majd ments új verziót. Módosíts rajta újra: mentetlen szöveget nem szabad jóváhagyni.
-5. Mentsd a következő verziót. Nézd meg az előzőt és az összehasonlítást, majd térj vissza a legfrissebbre. Ellenőrizd, hogy mindig azt a változatot látod, amelyet kiválasztottál.
-6. Frissítsd az oldalt. Az elmentett ötlet, szövegverzió és profil legyen meg. Az Exportálás tartalmazza a szerzői hátteret és a korábbi posztokat is.
-
-## A generálás próbája – csak csatlakoztatott MCP-vel
-
-7. Nyiss új Claude Code sessiont a repository mappájában (a `.mcp.json` miatt a ContentOps eszközei automatikusan elérhetők, első alkalommal jóvá kell hagynod a szervert). Másold be a draftkérést, vagy írd egyszerűen: „Van egy ötletem: …”. A másolás önmagában nem indít generálást. Codexszel vagy csatlakoztatott Claude/ChatGPT-beszélgetésben ugyanez működik.
-8. Ellenőrizd, hogy az asszisztens lekérte a writing contextet, és visszamentette az új draftot. A webre visszatérve az új verziónak meg kell jelennie, jóváhagyás nélkül.
-9. Értékeld: felismerhető-e a saját hangod; hű-e az eredeti ötlethez; talált-e ki tapasztalatot vagy tényt; mennyit kellett átírnod?
-
-Ha még nincs saját MCP-kapcsolat, az első hat lépés már tesztelhető. A hetedikhez a `docs/DEPLOYMENT_HU.md` bekötési lépései szükségesek.
-
-## Mit érdemes visszajelezned?
-
-- Hol kellett keresned a következő műveletet?
-- Volt-e felesleges kattintás vagy elveszett szöveg?
-- Melyik generált mondat nem hangzott úgy, mint te, és hogyan írnád át?
-- Mi hiányzott ahhoz, hogy a draftot szívesen publikáld?
-
-A visszajelzéshez elég a konkrét lépés, a várt eredmény és az, ami ténylegesen történt. A teszt végén a próbabejegyzéseket archiválhatod.
+1. Nyisd meg a [ContentOps.cmd](../ContentOps.cmd) fájlt. Az első indításhoz kövesd az [útmutatót](INDITAS.md).
+2. Nyisd meg a [helyi műhelyt](http://127.0.0.1:3000). Az **Új ötlet** ablakban írd le, mi lepett meg egy teszt során. Válaszd a **Mentés későbbre** gombot.
+3. A **Források** alatt adj meg egy hivatkozást és írd mellé, melyik állítást támasztja alá. Az eredeti jegyzet megmarad.
+4. Kattints az **AI-kérés** gombra. A **ChatGPT / Claude** nézetben ellenőrizd a szöveget, töröld a privát adatokat, majd másold a kérést a saját beszélgetésedbe. A kész szöveget illeszd be a szerkesztőbe. [MCP-vel](MCP_IDEA_WORKFLOW.md) a csatlakoztatott asszisztens vissza is mentheti a változatot.
+5. Mentsd az első szöveget, majd változtass rajta és ments új verziót. A v1 kiválasztása után az **Összehasonlítás** mutassa az első és a legújabb változatot. A régi verziót ne lehessen jóváhagyni.
+6. Válaszd a v2-t. Az indítóablakban nyomj K-t. Az **Átnézés** részen írd be a kódot és hagyd jóvá a szöveget. A **Jóváhagyott szöveg másolása** után illeszd be egy üres jegyzetbe és ellenőrizd.
+7. A próba itt véget ér. Csak valódi közzététel után használd a **Megjelenés** → **Most tettem közzé** gombot. A használat előtt készíts [biztonsági másolatot](RECOVERY.md).

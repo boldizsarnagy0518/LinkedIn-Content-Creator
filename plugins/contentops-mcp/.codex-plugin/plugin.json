@@ -15,8 +15,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "ContentOps",
-    "shortDescription": "Capture, review, approve, and hand off content",
-    "longDescription": "A model-independent content workflow for ideas, researched briefs, immutable draft versions, feedback, durable writing context, exact-version approval, and human-confirmed publication handoff.",
+    "shortDescription": "Capture ideas, draft and revise for author review",
+    "longDescription": "A model-independent content workflow for ideas, researched briefs, immutable draft versions, feedback, and writing context. Approval and publication decisions stay with the author in the web workspace.",
     "developerName": "ContentOps contributors",
     "category": "Productivity",
     "capabilities": [

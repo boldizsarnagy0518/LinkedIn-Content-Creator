@@ -1,63 +1,34 @@
 # ContentOps Python backend
 
-The backend is the product core. It stores workflow state and exposes the same use cases through FastAPI and MCP; it does not call an LLM.
-
-## Layers
-
-```text
-FastAPI routes       MCP tools
-       \              /
-        ContentWorkflowService
-                  |
-          ContentRepository
-             /         \
-         SQLite       Postgres
-```
-
-- `app/content/models.py`: domain and response models
-- `app/content/ports.py`: repository protocol
-- `app/content/service.py`: application use cases
-- `app/content/repository.py`: SQL adapters and state invariants
-- `app/content/api.py`: HTTP adapter
-- `app/mcp_server.py`: MCP adapter
-- `app/auth.py`: local identity and Supabase JWT verification
-
-## Run
+The author-facing FastAPI application and seven MCP tools share `ContentWorkflowService` and one SQL repository. Use Python 3.12 and uv. Run these commands from `backend/` in separate terminals as indicated.
 
 ```powershell
-uv sync
-uv run uvicorn app.main:app --reload --port 8000
-uv run python -m app.mcp_server --transport stdio
+uv sync --frozen
+uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The HTTP MCP transport defaults to `127.0.0.1:8001/mcp`:
+Local approval requires the code shown in this API terminal. Keep it private. Approval requires an explicit `human_confirmed: true`, current version ID, exact content hash and local `X-Owner-Code` header. Hosted approval uses the owner's web session. OAuth client tokens cannot enter the web owner API. For local personal use keep one worker and use loopback only.
+
+Optional local HTTP MCP server in another terminal, with the same database configuration.
 
 ```powershell
-uv run python -m app.mcp_server --transport streamable-http
+uv run --frozen python -m app.mcp_server --transport streamable-http
 ```
 
-## Test
+Stdio clients launch `uv run --frozen --quiet python -m app.mcp_server --transport stdio` themselves. See [assistant setup](../docs/MCP_IDEA_WORKFLOW.md). For SQLite leave `CONTENTOPS_DATABASE_URL` empty. The default database is `backend/.data/contentops.db`. Keep `CONTENTOPS_DB_PATH` consistent for all processes and use an absolute path for overrides. See [backup and recovery](../docs/RECOVERY.md).
+
+## Contract changes
+
+- Supply `expected_current_version_id` for every save. The first draft uses `source`. Re-read on conflict. Never silently rebase a user's edit.
+- The owner can attach supporting material with `POST /content-items/{id}/sources`. Existing-item research is also supported through the capture tool. Approved or archived items reject evidence changes.
+- A replacement plan gets a new ID. Both external scheduling and publication confirmation require that plan ID and version ID. Outstanding external changes require acknowledgement. The original published version remains attached to its metrics after later edits.
+- The schema is unchanged. Existing approvals and historical records remain. Refresh old tabs and MCP registrations after updating.
+
+## Verify
 
 ```powershell
-uv run ruff check app tests
-uv run pytest
+uv run --frozen ruff check app tests
+uv run --frozen pytest -ra
 ```
 
-## Environment
-
-Local defaults need no `.env`. Production uses:
-
-```dotenv
-CONTENTOPS_DATABASE_URL=postgresql://...
-CONTENTOPS_DATABASE_SCHEMA=contentops
-AUTH_MODE=supabase
-SUPABASE_URL=https://PROJECT.supabase.co
-SUPABASE_JWT_AUDIENCE=authenticated
-CONTENTOPS_OWNER_USER_ID=SUPABASE_USER_UUID
-MCP_PUBLIC_URL=https://api.example.com/mcp
-FRONTEND_ORIGIN=https://app.example.com
-```
-
-Both transports must point to the same database. Production requests are accepted only when a valid Supabase token belongs to the configured owner UUID.
-
-For hosted use, follow [the complete deployment guide](../docs/DEPLOYMENT_HU.md). `app.deployment:create_app --factory` combines both transports and preserves their lifespans. The Docker image defaults to `APP_ENV=production` and requires `MCP_OAUTH_CLIENT_ID` in addition to the settings above. MCP validates its own URL as the token audience; the web API keeps the `authenticated` audience. Configure the provided Supabase token hook before connecting ChatGPT.
+Test collection forces a temporary SQLite target and disables the normal database URL. Only configure `CONTENTOPS_TEST_DATABASE_URL` for a dedicated disposable PostgreSQL test instance. The optional [hosted configuration](../deploy/backend.env.example) requires an explicit private schema and TLS with no startup options. Review the [release gates](../docs/PILOT.md) before considering deployment.

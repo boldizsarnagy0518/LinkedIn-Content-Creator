@@ -1,159 +1,73 @@
 # ContentOps
 
-**Magyar útmutatók:** [Használat](docs/HASZNALATI_UTMUTATO.md) · [Telepítés, Claude- és ChatGPT-bekötés](docs/DEPLOYMENT_HU.md) · [Kitölthető telepítési csomag](deploy/README.md) · [Első próba](docs/FIRST_TRIAL_HU.md) · [Telefonról felhő nélkül (Tailscale)](docs/TELEFON_TAILSCALE_HU.md).
+A private LinkedIn writing desk for one author. Save a rough idea, work through revisions with an external assistant, and approve the exact words you want to share. Publication stays manual. The local setup uses SQLite and has no model API key or hosting bill.
 
-ContentOps is a private editorial workspace for turning raw ideas and sourced research into reviewed, versioned LinkedIn drafts. It is both a useful single-owner application and a portfolio project built around production Python, MCP, TypeScript, Supabase, and Vercel.
+[Magyar útmutató](docs/HASZNALATI_UTMUTATO.md) · [41 kipróbálható feladat](docs/PROBA_HU.md) · [Phone access](docs/TELEFON_TAILSCALE_HU.md) · [Assistant setup](docs/MCP_IDEA_WORKFLOW.md) · [Backup and recovery](docs/RECOVERY.md) · [Verification](docs/PILOT.md)
 
-The application deliberately does **not** contain an LLM provider. An MCP host such as Claude Code, Claude, Codex, or ChatGPT performs research and writing; ContentOps owns durable workflow state, exact-version approval, audit history, and a human-controlled LinkedIn handoff.
+## Start on Windows
 
-## Product flow
+Double-click [ContentOps.cmd](ContentOps.cmd) for the local SQLite workspace. The launcher checks both services and opens your browser. Keep its window open. Press **B** to reopen the page, **K** to reveal the private approval code for 15 seconds and **Q** to stop. It leaves occupied ports alone. See the [Hungarian startup guide](docs/INDITAS.md) for first-time setup and troubleshooting.
 
-For a walking note, choose **Mentés későbbre** to keep only the idea, or **Mentés és draftkérés** to save it and copy a prepared request into a connected MCP host (Claude Code, Claude, Codex, or ChatGPT). Send that request there: the host reads the saved idea and writing context through MCP, writes the full draft, and saves a new version. The workspace refreshes on focus and every 15 seconds while visible. Review and approval remain explicit user actions.
+## Manual start
 
-The web button prepares a handoff; it does not start a background model job. No model API key or separate model-provider billing is used by this application. A working host MCP connection is required and must be tested in the target account. See [the workflow guide](docs/MCP_IDEA_WORKFLOW.md).
+Use Node.js 24 with npm, Python 3.12 and [uv](https://docs.astral.sh/uv/). Start both terminals in the repository root. No environment file is required for a fresh local setup. Before using an existing installation, make a [backup](docs/RECOVERY.md) and check your environment. Keep the existing database path. Clear any hosted database URL and Supabase settings in your local configuration if you intend to use SQLite.
 
-```text
-idea or sourced research
-  -> immutable draft versions
-  -> feedback or exact-version approval
-  -> internal publication plan
-  -> user schedules in LinkedIn
-  -> manual confirmation and performance snapshot
+**Terminal 1** starts the Python API. Leave it open.
+
+```powershell
+uv sync --frozen --directory backend
+uv run --frozen --directory backend uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Approval never publishes a post. ContentOps does not scrape LinkedIn, automate its website, or automate engagement.
+**Terminal 2** installs the locked web dependencies and builds and starts the web app.
 
-## Architecture
+```powershell
+npm.cmd ci
+npm.cmd run serve:local
+```
+
+Open [the workspace](http://127.0.0.1:3000). Check [API readiness](http://127.0.0.1:8000/ready) if the list fails to load. After setup, repeat the last API command and run `npm.cmd run start:local` in terminal 2. Repeat setup after dependency or code updates. Use Ctrl+C in each terminal to stop.
+
+**Keep the terminal private.** Local approval requires the 10-character code displayed by the API at startup. It changes on restart. Enter it only in the review panel. Run one API process without reload. Never send the code to a chat. Local mode trusts the machine and other devices that can reach the workspace for most operations. Bind both services to loopback. Do not expose a public tunnel or share the workspace with untrusted users. For phone access keep the computer awake and restrict [Tailscale Serve](docs/TELEFON_TAILSCALE_HU.md) to your own devices.
+
+## From idea to post
+
+1. Choose **Új ötlet**. Write one observation and your view. **Mentés későbbre** saves only the idea. **Mentés és AI-kérés** also opens a handoff for your review.
+2. Open **Források** to attach a URL and what it supports. Include a date where relevant. Check the original source yourself. The app records links without browsing them.
+3. In **Beállítások → Írási stílus**, set language, intended reader and style. Keep private employer and client details out of the profile. Curate a few examples in **Profil és korábbi posztok**.
+4. Choose **AI-kérés → ChatGPT / Claude** to edit and copy the brief into an ordinary chat. Paste the result back into the editor and save. Choose **MCP-kapcsolat** only after connecting a [supported client](docs/MCP_IDEA_WORKFLOW.md). Ask for two angles when you want options before a full draft. No automatic transfer or model call occurs.
+5. Give one specific piece of feedback, save the revision and use **Összehasonlítás**. Select the latest version, check the claims and read it aloud. Under **Átnézés**, enter your local code and explicitly approve that version. A new draft or feedback removes approval.
+6. **Jóváhagyott szöveg másolása** checks the live approval and copies the approved text. No plan is required. Review the pasted text on LinkedIn yourself. If you edit the post, save the changes and approve again before posting.
+7. Only after publication, record it under **Megjelenés** → **Most tettem közzé**. Add the post link and later record a useful reaction or observation. If you use a plan, scheduling on LinkedIn is a separate manual step. Changing a scheduled draft requires checking the external schedule yourself.
+
+## Engineering boundaries
 
 ```mermaid
 flowchart LR
-  Host["Claude Code / Claude / Codex / ChatGPT"] -->|"MCP tools"| MCP["Python MCP server"]
-  Web["Next.js workspace"] -->|"authenticated BFF"| API["FastAPI"]
-  MCP --> Domain["ContentWorkflowService"]
-  API --> Domain
-  Domain --> Repo["Repository port"]
-  Repo --> SQLite["SQLite local"]
-  Repo --> Postgres["Supabase Postgres production"]
-  Web --> Auth["Supabase Auth"]
-  API --> Auth
-  MCP --> Auth
+  Owner["Author"] --> Web["Next.js workspace"]
+  Web --> Proxy["Same-origin workflow route"]
+  Proxy --> API["FastAPI and owner checks"]
+  Host["External assistant"] --> MCP["Seven MCP drafting tools"]
+  API --> Service["ContentWorkflowService"]
+  MCP --> Service
+  Service --> Repo["Transactional SQL repository"]
+  Repo --> DB[("Local SQLite")]
+  Repo -. "optional hosted adapter" .-> PG[("PostgreSQL")]
+  Owner -->|"manual paste and post"| LI["LinkedIn"]
 ```
 
-The Python application service is the use-case boundary. FastAPI and MCP are adapters over the same service and repository protocol. The Next.js app uses one typed client through a same-origin BFF; it does not duplicate workflow rules.
+The server persists the source note, immutable draft versions, feedback, decisions, publication records and manual metrics. Every draft save requires its base version. The web API checks the current version and SHA-256 hash inside the write transaction. The assistant has no approval, publication, export or profile-management tool. Direct access to the operating system, terminal, database or browser remains a separate trust boundary. Keep writing assistants limited to the intended tools.
 
-## Implemented
+Local data defaults to `backend/.data/contentops.db`. Browser working copies live on each device under the current origin, including after sign-out. Use a trusted browser and a consistent hostname. JSON export is useful for reading your work. Use the complete [SQLite copy](docs/RECOVERY.md) for recovery.
 
-- idea and sourced-research capture;
-- immutable draft versions with SHA-256 hashes;
-- revision feedback and exact-current-version approval;
-- approval revocation and archive state;
-- durable voice, audience, and language profile;
-- internal planning, native-scheduler confirmation, publication confirmation (including a post published right away, without a plan), an optional user-supplied post link, and manual metrics;
-- audit events, idempotent writes, JSON workspace export;
-- 19 MCP tools and a reusable workflow skill;
-- durable professional background and a curated library of up to 50 authentic past posts, with per-post example selection;
-- SQLite development and Postgres production adapters;
-- local auth mode and Supabase JWT owner verification;
-- responsive editorial workspace, Supabase login, and installable PWA shell.
-
-## Local development
-
-Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 22+, npm.
+## Verification and release
 
 ```powershell
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload --port 8000
+npm.cmd run check
+uv run --frozen --directory backend ruff check app tests
+uv run --frozen --directory backend pytest -ra
 ```
 
-In a second terminal:
+Use only a dedicated disposable PostgreSQL test database for `CONTENTOPS_TEST_DATABASE_URL`. Three integration tests skip without it. See [the implementation report](docs/PILOT.md), [host acceptance cases](docs/MCP_EVALUATION.md), [original audit](AUDIT.md) and [roadmap](ROADMAP.md).
 
-```powershell
-npm install
-npm run dev
-```
-
-Open `http://localhost:3000`. Local mode uses `backend/.data/contentops.db` and requires no cloud credentials.
-
-Run the local MCP server over stdio:
-
-```powershell
-cd backend
-uv run python -m app.mcp_server --transport stdio
-```
-
-### Claude Code
-
-The repository is ready for Claude Code without extra setup:
-
-- `.mcp.json` starts the ContentOps MCP server over stdio (`uv run --directory backend python -m app.mcp_server`), using the same local database as the web workspace. Claude Code asks once to approve this project server.
-- `.claude/skills/manage-content-workflow` points Claude to the shared workflow skill in `plugins/contentops-mcp`.
-- `.claude-plugin/marketplace.json` and `plugins/contentops-mcp/.claude-plugin/plugin.json` also expose the skill as an installable Claude Code plugin; the same folder carries the Codex manifest in `.codex-plugin/`.
-
-Start the API and web, open a new Claude Code session in the repository, and write for example: `Van egy ötletem: …`. The draft appears in the web workspace for review.
-
-Or expose its HTTP transport locally:
-
-```powershell
-uv run python -m app.mcp_server --transport streamable-http
-```
-
-## Configuration
-
-Copy the example values into untracked `.env.local` and `backend/.env` files as needed.
-
-Frontend:
-
-```dotenv
-PYTHON_BACKEND_URL=http://localhost:8000
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-```
-
-Python production mode:
-
-```dotenv
-CONTENTOPS_DATABASE_URL=postgresql://...
-CONTENTOPS_DATABASE_SCHEMA=contentops
-AUTH_MODE=supabase
-SUPABASE_URL=https://PROJECT.supabase.co
-SUPABASE_JWT_AUDIENCE=authenticated
-CONTENTOPS_OWNER_USER_ID=SUPABASE_USER_UUID
-MCP_PUBLIC_URL=https://api.example.com/mcp
-FRONTEND_ORIGIN=https://app.example.com
-```
-
-`CONTENTOPS_OWNER_USER_ID` intentionally enforces a single-owner MVP. Multi-tenancy is not simulated with incomplete row filtering.
-
-## Verification
-
-```powershell
-npm run check
-cd backend
-uv run ruff check app tests
-uv run pytest
-```
-
-Current automated coverage includes API lifecycle, retry idempotency, concurrent writes, stale-version rejection, editor recovery, asynchronous workspace refresh, exact-version approval, MCP contracts, and cross-surface persistence. CI also runs the repository lifecycle against PostgreSQL 17. Locally, that test skips unless a dedicated `CONTENTOPS_TEST_DATABASE_URL` is supplied; it creates and drops only its own random test schema.
-
-## Deployment boundary
-
-Follow [the deployment, Claude and ChatGPT setup guide (Hungarian)](docs/DEPLOYMENT_HU.md). It includes the Docker entrypoint, private storage schema, OAuth consent UI, dedicated client registration and resource-bound token hook.
-
-The repository is deployment-ready, but account-owned setup remains external:
-
-1. Create Supabase Postgres and Auth resources; create the owner account and record its user UUID.
-2. Deploy the combined Python ASGI application from `backend/Dockerfile` to Google Cloud Run with `deploy/deploy-backend-cloudrun.ps1` (preflight included): API at `/api`, MCP at `/mcp`, readiness at `/api/ready`. Optionally copy the local workspace with `python -m app.transfer`.
-3. Deploy Next.js to Vercel with Supabase variables, server-only owner/client IDs, and the Python backend URL ending in `/api`.
-4. Change `plugins/contentops-mcp/.mcp.json` to the HTTPS MCP endpoint for remote installation.
-5. Run the cases in `docs/MCP_EVALUATION.md` in each target host (Claude Code, Claude, Codex, ChatGPT).
-
-## Project map
-
-- `backend/app/content/`: domain models, repository port/adapters, application service, API models and routes
-- `backend/app/mcp_server.py`: MCP adapter and tool contracts
-- `backend/app/auth.py`: local and Supabase JWT authentication
-- `app/`: Next.js workspace, auth callback, BFF, PWA metadata
-- `plugins/contentops-mcp/`: installable plugin manifest and workflow skill
-- `docs/LINKEDIN_COMPLIANCE.md`: active LinkedIn safety boundary
-- `documentations/ADR.md`: current architecture decisions
+The optional hosted route requires separate authorization, a private database schema, TLS, Supabase owner and OAuth configuration, live denial and refresh tests, and restore and rollback checks. [Deployment notes](docs/DEPLOYMENT_HU.md) describe that path. No hosted release is claimed.

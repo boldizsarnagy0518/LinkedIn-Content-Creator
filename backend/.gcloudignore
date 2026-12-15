@@ -1,0 +1,10 @@
+/*
+!/Dockerfile
+!/pyproject.toml
+!/uv.lock
+!/app
+/app/*
+!/app/*.py
+!/app/content
+/app/content/*
+!/app/content/*.py

@@ -28,9 +28,16 @@ def test_author_memory_http_save_is_shared_with_mcp_and_export(content_client):
     assert initial.status_code == 200
     payload = {
         "memory": {
-            **initial.json(), "background": "Python fejlesztő, saját projektekről írok.",
-            "past_posts": [{"title": "Egy tanulság", "body": "Egy saját korábbi poszt szövege.",
-                            "topics": "tanulás", "use_as_example": True}],
+            **initial.json(),
+            "background": "Python fejlesztő, saját projektekről írok.",
+            "past_posts": [
+                {
+                    "title": "Egy tanulság",
+                    "body": "Egy saját korábbi poszt szövege.",
+                    "topics": "tanulás",
+                    "use_as_example": True,
+                }
+            ],
         },
         "idempotency_key": "http-memory-roundtrip",
     }
@@ -54,9 +61,16 @@ def test_author_memory_rejects_invalid_posts_without_changing_saved_profile(cont
     client, _ = content_client
     initial = client.get("/writing-profile/memory").json()
     invalid = {**initial, "past_posts": [{"title": "", "body": "A poszt szövege"}]}
-    assert client.put("/writing-profile/memory", json={
-        "memory": invalid, "idempotency_key": "invalid-memory-http",
-    }).status_code == 422
+    assert (
+        client.put(
+            "/writing-profile/memory",
+            json={
+                "memory": invalid,
+                "idempotency_key": "invalid-memory-http",
+            },
+        ).status_code
+        == 422
+    )
     assert client.get("/writing-profile/memory").json() == initial
 
 
@@ -144,7 +158,11 @@ def test_application_api_supports_review_and_profile_workflow(
     ).json()
     drafted_response = client.post(
         f"/content-items/{item['id']}/versions",
-        json={"body": "A concrete reviewed draft.", "idempotency_key": "api-review-draft"},
+        json={
+            "expected_current_version_id": "source",
+            "body": "A concrete reviewed draft.",
+            "idempotency_key": "api-review-draft",
+        },
     )
     assert drafted_response.status_code == 200
     drafted = drafted_response.json()
@@ -164,6 +182,7 @@ def test_application_api_supports_review_and_profile_workflow(
     revised_response = client.post(
         f"/content-items/{item['id']}/versions",
         json={
+            "expected_current_version_id": version["id"],
             "body": "A concrete reviewed draft with one real example.",
             "change_summary": "Added the requested example.",
             "idempotency_key": "api-review-revision",
@@ -174,7 +193,9 @@ def test_application_api_supports_review_and_profile_workflow(
 
     approval_response = client.post(
         f"/content-items/{item['id']}/approval",
+        headers={"X-Owner-Code": app.state.owner_code},
         json={
+            "human_confirmed": True,
             "version_id": version["id"],
             "expected_content_hash": version["content_hash"],
             "idempotency_key": "api-review-approval",
@@ -196,7 +217,12 @@ def test_application_api_supports_review_and_profile_workflow(
     plan_id = plan_response.json()["publication_plan"]["id"]
     published_response = client.post(
         f"/content-items/{item['id']}/publication-plan/mark-published",
-        json={"plan_id": plan_id, "confirmation_note": "Confirmed live.", "idempotency_key": "api-published"},
+        json={
+            "version_id": version["id"],
+            "plan_id": plan_id,
+            "confirmation_note": "Confirmed live.",
+            "idempotency_key": "api-published",
+        },
     )
     assert published_response.status_code == 200
 
@@ -222,28 +248,50 @@ def test_application_api_supports_review_and_profile_workflow(
 
 def test_direct_publication_http_route_records_post_link(content_client: tuple[TestClient, Path]) -> None:
     client, _ = content_client
-    item = client.post("/content-items/ideas", json={"raw_idea": "Rögtön kiposztoltam.",
-                                                      "idempotency_key": "http-direct-idea"}).json()
-    drafted = client.post(f"/content-items/{item['id']}/versions", json={
-        "body": "Jóváhagyott szöveg", "idempotency_key": "http-direct-draft",
-    }).json()
+    item = client.post(
+        "/content-items/ideas", json={"raw_idea": "Rögtön kiposztoltam.", "idempotency_key": "http-direct-idea"}
+    ).json()
+    drafted = client.post(
+        f"/content-items/{item['id']}/versions",
+        json={
+            "expected_current_version_id": "source",
+            "body": "Jóváhagyott szöveg",
+            "idempotency_key": "http-direct-draft",
+        },
+    ).json()
     version = drafted["versions"][-1]
-    approved = client.post(f"/content-items/{item['id']}/approval", json={
-        "version_id": version["id"], "expected_content_hash": version["content_hash"],
-        "idempotency_key": "http-direct-approve",
-    })
+    approved = client.post(
+        f"/content-items/{item['id']}/approval",
+        headers={"X-Owner-Code": app.state.owner_code},
+        json={
+            "human_confirmed": True,
+            "version_id": version["id"],
+            "expected_content_hash": version["content_hash"],
+            "idempotency_key": "http-direct-approve",
+        },
+    )
     assert approved.status_code == 200
 
-    rejected = client.post(f"/content-items/{item['id']}/publication/direct", json={
-        "version_id": version["id"], "timezone": "Europe/Budapest",
-        "post_url": "https://example.com/not-linkedin", "idempotency_key": "http-direct-bad-url",
-    })
+    rejected = client.post(
+        f"/content-items/{item['id']}/publication/direct",
+        json={
+            "version_id": version["id"],
+            "timezone": "Europe/Budapest",
+            "post_url": "https://example.com/not-linkedin",
+            "idempotency_key": "http-direct-bad-url",
+        },
+    )
     assert rejected.status_code == 400
 
-    published = client.post(f"/content-items/{item['id']}/publication/direct", json={
-        "version_id": version["id"], "timezone": "Europe/Budapest",
-        "post_url": "https://www.linkedin.com/posts/example-activity-1", "idempotency_key": "http-direct-publish",
-    })
+    published = client.post(
+        f"/content-items/{item['id']}/publication/direct",
+        json={
+            "version_id": version["id"],
+            "timezone": "Europe/Budapest",
+            "post_url": "https://www.linkedin.com/posts/example-activity-1",
+            "idempotency_key": "http-direct-publish",
+        },
+    )
     assert published.status_code == 200
     plan = published.json()["publication_plan"]
     assert plan["status"] == "published"

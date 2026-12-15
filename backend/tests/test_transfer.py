@@ -24,9 +24,13 @@ def filled_workspace(path: Path) -> SQLiteContentRepository:
     service.update_writing_profile("Short paragraphs.", "transfer-profile-001", "Developers", "hu")
     service.capture_idea("Only an idea", "transfer-idea-001")
     item = service.capture_research("Topic", "Notes", ["https://example.com/source"], "transfer-research-001")
-    version = service.save_draft_version(item.id, "Draft one", "transfer-draft-001").versions[-1]
+    version = service.save_draft_version(
+        item.id, "Draft one", "transfer-draft-001", expected_current_version_id="source"
+    ).versions[-1]
     service.request_changes(item.id, version.id, "Shorter", "transfer-feedback-001")
-    version = service.save_draft_version(item.id, "Draft two", "transfer-draft-002").versions[-1]
+    version = service.save_draft_version(
+        item.id, "Draft two", "transfer-draft-002", expected_current_version_id=version.id
+    ).versions[-1]
     service.approve_draft(item.id, version.id, version.content_hash, "transfer-approve-001")
     service.set_publication_plan(
         item.id, version.id, datetime.now(UTC) + timedelta(days=1), "Europe/Budapest", "transfer-plan-001"

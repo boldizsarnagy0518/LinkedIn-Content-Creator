@@ -42,6 +42,8 @@ class SupabaseJwtVerifier(TokenVerifier):
         )
         if claims.get("sub") != self.owner_user_id:
             raise jwt.InvalidTokenError("Token does not belong to the configured ContentOps owner.")
+        if not self.oauth_client_id and "client_id" in claims:
+            raise jwt.InvalidTokenError("OAuth clients cannot use the owner web API.")
         if self.oauth_client_id and claims.get("client_id") != self.oauth_client_id:
             raise jwt.InvalidTokenError("Token was not issued to the configured MCP OAuth client.")
         return claims

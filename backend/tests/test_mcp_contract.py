@@ -10,43 +10,84 @@ from mcp import Client
 
 from app.mcp_server import create_mcp_server
 
+ALLOWED = {
+    "contentops_capture_idea",
+    "contentops_capture_research",
+    "contentops_list_content_items",
+    "contentops_get_content_item",
+    "contentops_get_writing_context",
+    "contentops_save_draft_version",
+    "contentops_request_changes",
+}
+DENIED = [
+    "contentops_get_author_memory",
+    "contentops_update_author_memory",
+    "contentops_update_writing_profile",
+    "contentops_approve_draft",
+    "contentops_set_publication_plan",
+    "contentops_confirm_external_schedule",
+    "contentops_mark_published",
+    "contentops_record_direct_publication",
+    "contentops_record_performance_snapshot",
+    "contentops_revoke_approval",
+    "contentops_archive_content_item",
+    "contentops_export_workspace",
+]
+
+
+async def assert_restricted(client):
+    assert {tool.name for tool in (await client.list_tools()).tools} == ALLOWED
+    for name in DENIED:
+        result = await client.call_tool(name, {})
+        assert result.is_error
+        assert "unknown" in str(result.content).lower() or "not found" in str(result.content).lower()
+    result = await client.call_tool(
+        "contentops_save_draft_version",
+        {
+            "content_item_id": "demo",
+            "body": "A new body",
+            "idempotency_key": "missing-base",
+        },
+    )
+    assert result.is_error and "expected_current_version_id" in str(result.content)
+    created = await client.call_tool(
+        "contentops_capture_idea",
+        {
+            "raw_idea": "Check stale saves",
+            "idempotency_key": "guard-idea",
+        },
+    )
+    item_id = created.structured_content["id"]
+    request = {
+        "content_item_id": item_id,
+        "body": "Original",
+        "expected_current_version_id": "source",
+        "idempotency_key": "guard-first",
+    }
+    saved = await client.call_tool("contentops_save_draft_version", request)
+    assert len(saved.structured_content["versions"]) == 1
+    stale = await client.call_tool(
+        "contentops_save_draft_version",
+        {
+            **request,
+            "body": "Conflicting draft",
+            "idempotency_key": "guard-other",
+        },
+    )
+    assert stale.is_error
+    current = await client.call_tool("contentops_get_content_item", {"content_item_id": item_id})
+    assert current.structured_content["versions"] == saved.structured_content["versions"]
+
 
 def test_mcp_tools_advertise_accurate_annotations_and_structured_results(tmp_path: Path) -> None:
     async def scenario() -> None:
         server = create_mcp_server(tmp_path / "contentops.db")
         tools = {tool.name: tool for tool in await server.list_tools()}
 
-        assert set(tools) == {
-            "contentops_capture_idea",
-            "contentops_capture_research",
-            "contentops_list_content_items",
-            "contentops_get_content_item",
-            "contentops_get_writing_context",
-            "contentops_get_author_memory",
-            "contentops_update_author_memory",
-            "contentops_update_writing_profile",
-            "contentops_save_draft_version",
-            "contentops_request_changes",
-            "contentops_approve_draft",
-            "contentops_set_publication_plan",
-            "contentops_confirm_external_schedule",
-            "contentops_mark_published",
-            "contentops_record_direct_publication",
-            "contentops_record_performance_snapshot",
-            "contentops_revoke_approval",
-            "contentops_archive_content_item",
-            "contentops_export_workspace",
-        }
+        assert set(tools) == ALLOWED
         assert tools["contentops_get_content_item"].annotations.read_only_hint is True
         assert tools["contentops_capture_idea"].annotations.read_only_hint is False
         assert tools["contentops_capture_idea"].annotations.idempotent_hint is True
-        assert tools["contentops_approve_draft"].annotations.open_world_hint is False
-        assert tools["contentops_set_publication_plan"].annotations.open_world_hint is False
-        assert tools["contentops_confirm_external_schedule"].annotations.open_world_hint is False
-        assert tools["contentops_mark_published"].annotations.open_world_hint is False
-        assert tools["contentops_record_direct_publication"].annotations.open_world_hint is False
-        assert tools["contentops_record_performance_snapshot"].annotations.open_world_hint is False
-        assert tools["contentops_archive_content_item"].annotations.destructive_hint is True
         assert not any(prohibited in tool_name for tool_name in tools for prohibited in ("linkedin", "comment", "like"))
 
         async with Client(server, raise_exceptions=True) as client:
@@ -61,6 +102,19 @@ def test_mcp_tools_advertise_accurate_annotations_and_structured_results(tmp_pat
             assert result.structured_content is not None
             assert result.structured_content["status"] == "captured"
             assert result.structured_content["versions"] == []
+            attached = await client.call_tool(
+                "contentops_capture_research",
+                {
+                    "content_item_id": result.structured_content["id"],
+                    "expected_current_version_id": "source",
+                    "topic": "Test claim",
+                    "research_notes": "Check the date",
+                    "source_urls": ["https://example.test"],
+                    "idempotency_key": "attach-existing-source",
+                },
+            )
+            assert attached.structured_content["id"] == result.structured_content["id"]
+            assert attached.structured_content["sources"][0]["note"] == "Check the date"
 
     asyncio.run(scenario())
 
@@ -90,7 +144,8 @@ def test_streamable_http_server_exposes_mcp_endpoint(tmp_path: Path) -> None:
 
     async def probe() -> set[str]:
         async with Client(f"http://127.0.0.1:{port}/mcp") as client:
-            return {tool.name for tool in (await client.list_tools()).tools}
+            await assert_restricted(client)
+            return ALLOWED
 
     try:
         last_error: Exception | None = None
@@ -115,3 +170,18 @@ def test_streamable_http_server_exposes_mcp_endpoint(tmp_path: Path) -> None:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(timeout=5)
+
+
+def test_stdio_denies_owner_tools(tmp_path):
+    from mcp.client.stdio import StdioServerParameters, stdio_client
+
+    async def probe():
+        params = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "app.mcp_server"],
+            env={**os.environ, "CONTENTOPS_DB_PATH": str(tmp_path / "stdio.db")},
+        )
+        async with Client(stdio_client(params)) as client:
+            await assert_restricted(client)
+
+    asyncio.run(probe())

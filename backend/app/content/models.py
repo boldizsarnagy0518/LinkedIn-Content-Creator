@@ -93,6 +93,7 @@ class PerformanceSnapshot(BaseModel):
 
 
 class ContentItemSummary(BaseModel):
+    published_version_id: str | None = None
     id: str
     title: str
     source_kind: ContentSourceKind

@@ -53,7 +53,7 @@ def test_real_postgres_capture_review_publication_and_parallel_retries(postgres_
         researched.id, version.id, datetime.now(UTC) + timedelta(days=1), "Europe/Budapest", "pg-plan-001"
     )
     assert planned.publication_plan is not None
-    service.mark_published(researched.id, planned.publication_plan.id, "pg-published-001")
+    service.mark_published(researched.id, planned.publication_plan.id, version.id, "pg-published-001")
     measured = service.record_performance_snapshot(researched.id, "pg-metrics-001", impressions=100)
     assert measured.performance_snapshots[0].impressions == 100
     assert len(service.export_workspace().content_items) == 2

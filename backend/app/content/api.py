@@ -1,9 +1,12 @@
+import secrets
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Header, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 
+from app.config import settings
 from app.content.api_models import (
+    AddSourceRequest,
     ApproveDraftRequest,
     CaptureIdeaRequest,
     CaptureResearchRequest,
@@ -79,6 +82,11 @@ def get_content_item(content_item_id: str, service: WorkflowService) -> ContentI
     return service.get_content_item(content_item_id)
 
 
+@router.post("/{content_item_id}/sources", response_model=ContentItemDetail)
+def add_source(content_item_id: str, request: AddSourceRequest, service: WorkflowService) -> ContentItemDetail:
+    return service.add_source(content_item_id=content_item_id, **request.model_dump())
+
+
 @router.post("/{content_item_id}/versions", response_model=ContentItemDetail)
 def save_draft_version(
     content_item_id: str,
@@ -113,7 +121,16 @@ def approve_draft(
     content_item_id: str,
     request: ApproveDraftRequest,
     service: WorkflowService,
+    http_request: Request,
+    x_owner_code: Annotated[str | None, Header()] = None,
 ) -> ContentItemDetail:
+    # Hosted requests already require the owner's non-OAuth session via the service dependency.
+    if not request.human_confirmed:
+        raise HTTPException(403, "Human confirmation required.")
+    if settings.auth_mode == "local":
+        code = getattr(http_request.app.state, "owner_code", None)
+        if not code or not secrets.compare_digest(code.encode(), (x_owner_code or "").encode()):
+            raise HTTPException(403, "Invalid local approval code.")
     return service.approve_draft(
         content_item_id=content_item_id,
         version_id=request.version_id,
@@ -140,6 +157,13 @@ def archive_content_item(
     return service.archive_content_item(content_item_id=content_item_id, idempotency_key=request.idempotency_key)
 
 
+@router.post("/{content_item_id}/publication-plan/{plan_id}/acknowledge", response_model=ContentItemDetail)
+def acknowledge_schedule(
+    content_item_id: str, plan_id: str, request: WorkflowMutationRequest, service: WorkflowService,
+) -> ContentItemDetail:
+    return service.acknowledge_schedule(content_item_id, plan_id, request.idempotency_key)
+
+
 @router.put("/{content_item_id}/publication-plan", response_model=ContentItemDetail)
 def set_publication_plan(
     content_item_id: str,
@@ -164,6 +188,7 @@ def confirm_external_schedule(
     return service.confirm_external_schedule(
         content_item_id=content_item_id,
         plan_id=request.plan_id,
+        version_id=request.version_id,
         confirmation_note=request.confirmation_note,
         idempotency_key=request.idempotency_key,
     )
@@ -178,6 +203,7 @@ def mark_published(
     return service.mark_published(
         content_item_id=content_item_id,
         plan_id=request.plan_id,
+        version_id=request.version_id,
         confirmation_note=request.confirmation_note,
         post_url=request.post_url,
         idempotency_key=request.idempotency_key,

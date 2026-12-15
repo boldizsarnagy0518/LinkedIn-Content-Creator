@@ -36,12 +36,13 @@ def test_memory_survives_restart_filters_examples_and_exports_every_post(tmp_pat
 def test_mcp_reads_saved_profile_and_past_posts_before_drafting(tmp_path):
     async def scenario():
         async with Client(create_mcp_server(tmp_path / "mcp.db"), raise_exceptions=True) as client:
-            await client.call_tool("contentops_update_author_memory", {
-                "memory": {"background": "Saját szakmai háttér", "past_posts": [
-                    {"title": "Saját poszt", "body": "Konkrét tapasztalat, rövid mondatok.", "topics": "tanulás"}
-                ], "revision": "empty"}, "idempotency_key": "mcp-memory-001",
-            })
+            owner = ContentWorkflowService(SQLiteContentRepository(tmp_path / "mcp.db"))
+            owner.update_author_memory(AuthorMemory(background="Saját szakmai háttér", past_posts=[
+                PastPost(title="Saját poszt", body="Konkrét tapasztalat, rövid mondatok.", topics="tanulás"),
+                PastPost(title="Private", body="Secret", use_as_example=False),
+            ]), "mcp-memory-001")
             result = await client.call_tool("contentops_get_writing_context", {"max_examples": 5})
+            assert "Secret" not in str(result.structured_content)
             assert result.structured_content["author_memory"]["background"] == "Saját szakmai háttér"
             assert result.structured_content["author_memory"]["past_posts"][0]["title"] == "Saját poszt"
     asyncio.run(scenario())

@@ -4,7 +4,8 @@
 
 Az alkalmazás modell-API nélkül működik. A szöveget egy MCP-host (Claude, Claude Code, Codex vagy ChatGPT) készíti; az MCP tárolja és kezeli a munkafolyamatot. Helyi használathoz nem kell telepítés: a Claude Code a repository `.mcp.json` fájljával közvetlenül eléri a helyi szervert. Ez az útmutató a felhős változatról szól, amelyet a géped kikapcsolt állapotában is elérsz telefonról és a Claude mobilappból.
 
-**Csomagok (2026. október, a bekötés előtt ellenőrizd újra):** az OpenAI súgója szerint egyéni MCP-szervert ChatGPT-ben csak Business és Enterprise/Edu csomagban, weben lehet bekötni, mobilon nem. Az Anthropic szerint egyéni connector minden Claude-csomagban elérhető (Free csomagban egy darab), és a weben bekötött connector a mobilappban is használható.
+
+> Ez választható későbbi lehetőség. Az éles hitelesítés, jogosultságok, visszaállítás és a valódi MCP-kliensek még ellenőrzésre várnak. Napi használathoz elég a [helyi indítás](../README.md). Az aktuális csomagokat és feltételeket a [kapcsolati útmutató](MCP_IDEA_WORKFLOW.md) összegzi.
 
 ## Felépítés
 
@@ -19,7 +20,7 @@ A Cloud Run kérés nélkül nullára skáláz, és a következő kérésre néh
 ## 1. Előkészítve – nincs teendő
 
 - `backend/Dockerfile`: az API és az MCP közös konténere, a Cloud Run `PORT` változóját használja. A CI minden pushnál lefordítja.
-- `deploy/deploy-backend-cloudrun.ps1`: preflight, Cloud Run-telepítés, majd a régi konténer-képek törlési szabálya (`deploy/artifact-cleanup-policy.json`). A titkokat ideiglenes fájlban adja át, és utána törli; értékeket nem ír ki.
+- `deploy/deploy-backend-cloudrun.ps1` ellenőrzi a beállításokat, a forráscsomagot a `backend/.gcloudignore` szűri. A script nem módosítja a közös tároló törlési szabályait.
 - `backend/app/preflight.py`: a két env-fájl offline ellenőrzése.
 - `backend/app/transfer.py`: a helyi SQLite-munkatér egyszeri átmásolása a felhős adatbázisba.
 - `deploy/supabase-storage.sql`, `deploy/supabase-mcp-token-hook.sql`: Supabase-séma és az MCP-token audience-beállítása.
@@ -73,7 +74,7 @@ A `.env.local` fájlokban ne használj soron belüli megjegyzést (`ÉRTÉK # me
 2. Authentication → Users: hozz létre egy felhasználót saját, megerősített email-címmel és jelszóval. A **User UID** → `CONTENTOPS_OWNER_USER_ID` (mindkét fájlba). A nyilvános regisztrációt kapcsold ki.
 3. JWT Signing Keys: **ES256 vagy RS256** aktív aláírókulcs legyen. A backend JWKS alapján ellenőriz, HS256-ot nem fogad el.
 4. SQL Editor: futtasd a `deploy/supabase-storage.sql` fájlt. Ez a privát `contentops` sémát hozza létre; **ne** add a Data API által elérhető sémákhoz.
-5. Connect → **Session pooler** kapcsolati szöveg → `CONTENTOPS_DATABASE_URL`. A végére írd: `?sslmode=require` (ha már van benne `?`, akkor `&sslmode=require`). A jelszó speciális karaktereit URL-kódolni kell. Ez titok, csak a backend-fájlba kerül. A sémát a `CONTENTOPS_DATABASE_SCHEMA=contentops` sor választja ki (a mintafájlban már benne van); a kapcsolati szövegbe nem kell `search_path`, mert azt a pooler figyelmen kívül hagyhatja.
+5. Connect → **Session pooler** kapcsolati szöveg → `CONTENTOPS_DATABASE_URL`. A végére írd: `?sslmode=require` (ha már van benne `?`, akkor `&sslmode=require`). A jelszó speciális karaktereit URL-kódolni kell. Ez titok, csak a backend-fájlba kerül. A sémát a `CONTENTOPS_DATABASE_SCHEMA=contentops` sor választja ki (a mintafájlban már benne van); az URL-ben tilos az `options` paraméter. A sémát a szerver külön ellenőrzi.
 6. Project URL → `SUPABASE_URL` és `NEXT_PUBLIC_SUPABASE_URL`. **Publishable key** → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. `service_role` kulcs nem kell.
 
 ### 3.4 Supabase: OAuth szerver a Claude-hoz
@@ -82,7 +83,7 @@ Authentication → OAuth Server:
 
 1. Engedélyezd az OAuth 2.1 servert. Authorization Path: `/oauth/consent`.
 2. URL Configuration → Site URL: `https://WEB_HOST`.
-3. Regisztrálj egy dedikált, **előre regisztrált** OAuth-klienst. Redirect URI Claude-hoz: `https://claude.ai/api/mcp/auth_callback` (a Claude felületén ellenőrizd). ChatGPT-hez a ChatGPT kapcsolatkezelőjében megjelenő pontos cím kell; ugyanahhoz a klienshez mindkettő felvehető. Wildcardot ne használj.
+3. Regisztrálj egy dedikált, **előre regisztrált** OAuth-klienst. Redirect URI Claude-hoz: `https://claude.ai/api/mcp/auth_callback` (a Claude felületén ellenőrizd). ChatGPT-hez a ChatGPT kapcsolatkezelőjében megjelenő pontos cím kell; először csak egy klienssel végezd el a teljes átvételi próbát. Wildcardot ne használj.
 4. Engedélyezd az asszisztens által kért OIDC scope-okat (pl. `openid`, `email`, `profile`).
 5. A client ID → `MCP_OAUTH_CLIENT_ID` (mindkét fájlba). A client secretet csak az asszisztens beállításánál használd, ne írd fájlba.
 6. Nyisd meg a `deploy/supabase-mcp-token-hook.sql` fájlt, cseréld ki a `REPLACE_WITH_MCP_OAUTH_CLIENT_ID` és a `https://REPLACE_WITH_BACKEND_HOST/mcp` helyőrzőt, futtasd a SQL Editorban, majd Authentication → Hooks → Custom Access Token alatt válaszd ki és engedélyezd a `public.contentops_access_token_hook` függvényt.
@@ -110,13 +111,13 @@ A repository gyökeréből:
 ./deploy/deploy-backend-cloudrun.ps1 -Project PROJEKT_ID
 ```
 
-A végén nyisd meg a kiírt `…/api/ready` címet: `{"status":"ready"}` a jó válasz. A script a sikeres telepítés után törlési szabályt is beállít a konténer-képekre (a három legfrissebb marad, a többi egy hét után törlődik), hogy a tárhely az ingyenes kereten belül maradjon. Ha a tényleges cím eltér a várttól, javítsd a `BACKEND_HOST`-ot mindkét fájlban és a token hook SQL-ben, majd telepíts újra.
+A végén nyisd meg a kiírt `…/api/ready` címet: `{"status":"ready"}` a jó válasz. A régi képek kezeléséről külön kell dönteni. Ha a tényleges cím eltér a várttól, javítsd a `BACKEND_HOST`-ot mindkét fájlban és a token hook SQL-ben, majd telepíts újra.
 
 ### 3.7 Web telepítése
 
 A Vercel projekt Settings → Environment Variables alá vidd fel a `deploy/frontend.env.local` öt értékét (Production), majd Deployments → Redeploy. A két `NEXT_PUBLIC_` érték a buildbe kerül, ezért módosításuk után mindig újra kell telepíteni.
 
-Próba: nyisd meg telefonon a `https://WEB_HOST` címet, lépj be, ments egy tesztötletet; asztali böngészőben ugyanannak meg kell jelennie.
+Belépés után egyelőre hagyd üresen a céladatbázist. A tesztötletet csak az esetleges adatátvitel után mentsd el.
 
 ### 3.8 Helyi adatok átvitele (ha helyben már dolgoztál)
 
@@ -129,10 +130,12 @@ uv run python -m app.transfer --target-env ../deploy/backend.env.local
 
 Az eszköz mindent megtart (azonosítók, verziók, jóváhagyások, napló), egyetlen tranzakcióban dolgozik, és nem ír olyan adatbázisba, amelyben már van munka. A helyi adatbázist tartsd meg biztonsági másolatnak.
 
+A sikeres átvitel után, vagy ha nincs átviendő adat, ments egy tesztötletet a weben. Ellenőrizd az asztali és a mobilnézetben.
+
 ### 3.9 Claude bekötése
 
 - **Claude (web, asztali és mobilapp):** Customize → Connectors → egyéni connector. URL: `https://BACKEND_HOST/mcp`; az Advanced settings alatt add meg az OAuth client ID-t és secretet. A weben bekötött connectort a mobilapp is használja.
-- **Claude Code távoli szerverrel:** `claude mcp add --transport http contentops https://BACKEND_HOST/mcp`, majd a `/mcp` paranccsal jelentkezz be. A Claude Code saját, helyi (loopback) callbacket használ.
+- **Claude Code** esetén egyelőre a helyi stdio kapcsolatot használd. A távoli parancssori OAuth-visszahívás külön tesztet igényel.
 - **ChatGPT (Business/Enterprise):** a kapcsolatkezelőben MCP URL `https://BACKEND_HOST/mcp`, OAuth a fenti klienssel; a megjelenő callbacket vedd fel a Supabase-kliens redirect URI-jai közé.
 
 Kapcsolódáskor a ContentOps belépési oldalára, majd a **Hozzáférés a műhelyedhez** oldalra jutsz. Ott kifejezetten engedélyezd a kapcsolatot. Ez hozzáférési döntés, nem posztjóváhagyás.

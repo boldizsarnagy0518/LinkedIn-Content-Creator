@@ -45,6 +45,21 @@ export class ContentOpsApiError extends Error {
   }
 }
 
+// Preserve the API's error codes and retry semantics. A server may also send
+// already-localised explanations for validation and source/profile conflicts.
+function workflowMessage(message: string, code: string) {
+  if (message.startsWith("Invalid source URL") || message.startsWith("Use a public link") ||
+      message.startsWith("A researched brief")) return "Adj meg érvényes, nyilvános forráslinket és rövid jegyzetet.";
+  if (message.includes("planned_for")) return "Válassz jövőbeli időpontot.";
+  if (message.startsWith("Provide at least one metric")) return "Adj meg egy mérőszámot vagy megfigyelést.";
+  if (message.includes("must not be empty")) return "Töltsd ki a kötelező mezőket.";
+  if (code === "content_item_not_found") return "A bejegyzés nem található. Frissítsd a listát.";
+  if (code === "content_workflow_conflict" && /^(A newer |Archived |Feedback |Save a |Only |The |Content |A published |This |Performance |No outstanding |Idempotency )/.test(message)) {
+    return "A bejegyzés állapota közben megváltozott. Frissíts, majd nézd át a legutóbbi mentést.";
+  }
+  return message;
+}
+
 async function request(path: string, init?: RequestInit): Promise<unknown> {
   let retryIdentity: string | null = null;
   if (init?.body && typeof init.body === "string" && init.method !== "GET") {
@@ -63,12 +78,20 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
       "Content-Type": "application/json",
       ...init?.headers
     }
+  }).catch(() => {
+    // The server might already have accepted the write. Keep its idempotency key.
+    throw new ContentOpsApiError(
+      retryIdentity
+        ? "Megszakadt a kapcsolat. Ellenőrizd a mentést, majd szükség esetén próbáld újra."
+        : "Nem sikerült betölteni az adatokat. Ellenőrizd a kapcsolatot.",
+      "network_error", crypto.randomUUID()
+    );
   });
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     if (retryIdentity && response.status < 500) retryKeys.delete(retryIdentity);
     const error = normalizeContentOpsError(payload, response.headers.get("X-Request-ID") ?? crypto.randomUUID());
-    throw new ContentOpsApiError(error.error, error.code, error.requestId);
+    throw new ContentOpsApiError(workflowMessage(error.error, error.code), error.code, error.requestId);
   }
   if (retryIdentity) retryKeys.delete(retryIdentity);
   return payload;
@@ -111,17 +134,24 @@ export async function captureResearch(
   );
 }
 
+export async function addSource(item: ContentItemDetail, url: string, note: string) {
+  return normalizeContentItemDetail(await request(
+    `/content-items/${encodeURIComponent(item.id)}/sources`,
+    mutation({ url, note, expected_current_version_id: item.currentVersionId ?? "source" })
+  ));
+}
+
 export async function saveDraftVersion(
   contentItemId: string,
   body: string,
-  changeSummary?: string,
-  expectedCurrentVersionId?: string
+  changeSummary: string,
+  expectedCurrentVersionId: string
 ): Promise<ContentItemDetail> {
   return normalizeContentItemDetail(
     await request(
       `/content-items/${encodeURIComponent(contentItemId)}/versions`,
       mutation({ body, change_summary: changeSummary?.trim() || null,
-        expected_current_version_id: expectedCurrentVersionId ?? null })
+        expected_current_version_id: expectedCurrentVersionId })
     )
   );
 }
@@ -139,11 +169,14 @@ export async function requestChanges(
   );
 }
 
-export async function approveDraft(contentItemId: string, versionId: string, contentHash: string) {
+export async function approveDraft(contentItemId: string, versionId: string, contentHash: string, ownerCode: string) {
   return normalizeContentItemDetail(
     await request(
       `/content-items/${encodeURIComponent(contentItemId)}/approval`,
-      mutation({ version_id: versionId, expected_content_hash: contentHash })
+      {
+        ...mutation({ version_id: versionId, expected_content_hash: contentHash, human_confirmed: true }),
+        headers: ownerCode ? { "X-Owner-Code": ownerCode } : {}
+      }
     )
   );
 }
@@ -174,20 +207,27 @@ export async function setPublicationPlan(
   );
 }
 
-export async function confirmExternalSchedule(contentItemId: string, planId: string, note: string) {
+export async function acknowledgeSchedule(contentItemId: string, planId: string) {
+  return normalizeContentItemDetail(await request(
+    `/content-items/${encodeURIComponent(contentItemId)}/publication-plan/${encodeURIComponent(planId)}/acknowledge`,
+    mutation({})
+  ));
+}
+
+export async function confirmExternalSchedule(contentItemId: string, planId: string, versionId: string, note: string) {
   return normalizeContentItemDetail(
     await request(
       `/content-items/${encodeURIComponent(contentItemId)}/publication-plan/confirm-external`,
-      mutation({ plan_id: planId, confirmation_note: note })
+      mutation({ plan_id: planId, version_id: versionId, confirmation_note: note })
     )
   );
 }
 
-export async function markPublished(contentItemId: string, planId: string, note?: string, postUrl?: string) {
+export async function markPublished(contentItemId: string, planId: string, versionId: string, note?: string, postUrl?: string) {
   return normalizeContentItemDetail(
     await request(
       `/content-items/${encodeURIComponent(contentItemId)}/publication-plan/mark-published`,
-      mutation({ plan_id: planId, confirmation_note: note?.trim() || null, post_url: postUrl?.trim() || null })
+      mutation({ plan_id: planId, version_id: versionId, confirmation_note: note?.trim() || null, post_url: postUrl?.trim() || null })
     )
   );
 }

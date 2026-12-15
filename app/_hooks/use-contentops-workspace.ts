@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readLocal, workspaceKey, writeLocal } from "@/lib/workspace-drafts";
 import * as api from "@/lib/contentops-api";
 import type { ContentItemDetail, ContentItemSummary, ContentWorkflowStatus, WritingProfile } from "@/types/content";
 
 export type QueueFilter = "active" | ContentWorkflowStatus;
 
-export function useContentOpsWorkspace() {
+export function useContentOpsWorkspace(account?: string) {
+  const resumeKey = account ? workspaceKey(account, "last-open") : null;
   const [items, setItems] = useState<ContentItemSummary[]>([]);
   const [detail, setDetail] = useState<ContentItemDetail | null>(null);
   const [profile, setProfile] = useState<WritingProfile | null>(null);
@@ -16,6 +18,10 @@ export function useContentOpsWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (resumeKey && detail && detail.status !== "archived") writeLocal(resumeKey, detail.id);
+  }, [resumeKey, detail]);
+
   const selectedId = useRef<string | undefined>(undefined);
   const filterRef = useRef<QueueFilter>("active");
   const revision = useRef(0);
@@ -45,7 +51,9 @@ export function useContentOpsWorkspace() {
         api.listContentItems(filterRef.current === "active" ? undefined : filterRef.current)
       ]);
       // Keep the selected item even when it falls outside a filter or the latest 100 rows.
-      const nextId = selected ?? result.items[0]?.id;
+      const last = resumeKey && !selected && filterRef.current === "active"
+        ? readLocal(resumeKey, (id): id is string => typeof id === "string") : null;
+      const nextId = selected ?? result.items.find(item => item.id === last)?.id ?? result.items[0]?.id;
       const nextDetail = nextId ? await api.getContentItem(nextId) : null;
       if (requestRevision !== revision.current) return;
       selectedId.current = nextId;
@@ -57,11 +65,15 @@ export function useContentOpsWorkspace() {
     } catch (requestError) {
       if (requestRevision !== revision.current) return;
       setConnected(false);
-      if (!quiet) setError(requestError instanceof Error ? requestError.message : "A munkatér nem érhető el.");
+      if (!quiet) {
+        // The global offline banner already offers a retry for an interrupted read.
+        const network = requestError instanceof Error && "code" in requestError && requestError.code === "network_error";
+        setError(network ? null : requestError instanceof Error ? requestError.message : "A munkatér nem érhető el.");
+      }
     } finally {
       if (requestRevision === revision.current) { reading.current = false; setLoading(false); }
     }
-  }, []);
+  }, [resumeKey]);
 
   useEffect(() => {
     void load();
@@ -88,7 +100,7 @@ export function useContentOpsWorkspace() {
   const changeFilter = useCallback((next: QueueFilter) => {
     if (filterRef.current === next || mutationLock.current) return;
     filterRef.current = next;
-    selectedId.current = undefined;
+    // Filtering the list must not replace the manuscript being edited.
     setFilter(next);
     setLoading(true); setError(null);
     void load();
@@ -134,7 +146,7 @@ export function useContentOpsWorkspace() {
     setBusy("Profil mentése"); setError(null);
     try {
       setProfile(await api.updateWritingProfile(style, audience, language));
-      showNotice("Hangprofil elmentve");
+      showNotice("Írási beállítások mentve");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "A profil nem menthető.");
     } finally { mutationLock.current = false; setBusy(null); setLoading(false); }

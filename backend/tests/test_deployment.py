@@ -54,6 +54,11 @@ def test_mcp_accepts_only_resource_bound_owner_tokens_for_its_client():
         "client_id": "contentops-client", "exp": datetime.now(UTC) + timedelta(minutes=5),
     }
     assert asyncio.run(verifier.verify_token(jwt.encode(claims, key, algorithm="RS256"))) is not None
+    web = SupabaseJwtVerifier(supabase_url="https://project.supabase.co", audience="authenticated",
+                              owner_user_id="owner")
+    web.jwks = verifier.jwks
+    oauth = jwt.encode({**claims, "aud": "authenticated"}, key, algorithm="RS256")
+    assert asyncio.run(web.verify_token(oauth)) is None
     for patch in ({"aud": "authenticated"}, {"sub": "stranger"}, {"client_id": "another-app"}, {"exp": 1}):
         token = jwt.encode({**claims, **patch}, key, algorithm="RS256")
         assert asyncio.run(verifier.verify_token(token)) is None
