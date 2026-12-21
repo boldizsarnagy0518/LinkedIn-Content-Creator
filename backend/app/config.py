@@ -1,3 +1,5 @@
+import os
+import tempfile
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -10,10 +12,14 @@ from app.database_config import database_errors
 DEFAULT_CONTENTOPS_DB_PATH = Path(__file__).resolve().parents[1] / ".data" / "contentops.db"
 
 
+DEVELOPMENT_DB = Path(__file__).resolve().parents[1] / ".workspaces" / "development.db"
+
+
 class Settings(BaseSettings):
     app_env: Literal["development", "production"] = "development"
     frontend_origin: str = "http://localhost:3000"
-    contentops_db_path: Path = DEFAULT_CONTENTOPS_DB_PATH
+    contentops_backup_keep: int = Field(default=14, ge=1, le=365)
+    contentops_db_path: Path = DEVELOPMENT_DB
     contentops_database_url: str | None = None
     contentops_database_schema: str | None = None
     auth_mode: Literal["local", "supabase"] = "local"
@@ -57,4 +63,31 @@ class Settings(BaseSettings):
         return self
 
 
-settings = Settings()
+def runtime_settings() -> Settings:
+    # Only the launcher (or an explicitly configured deployment) selects real data.
+    # A developer shell must not inherit a database path/URL from a personal .env.
+    mode = os.environ.get("CONTENTOPS_WORKSPACE", "development")
+    if mode == "personal":
+        from dotenv import dotenv_values
+        custom = os.getenv("CONTENTOPS_DB_PATH") or dotenv_values(".env").get("CONTENTOPS_DB_PATH")
+        return Settings(contentops_db_path=custom or DEFAULT_CONTENTOPS_DB_PATH,
+                        auth_mode="local", app_env="development", contentops_database_url="",
+                        contentops_database_schema="", mcp_public_url="", mcp_host="127.0.0.1")
+    if mode == "development" and os.environ.get("APP_ENV") == "production":
+        return Settings()
+    if mode == "development":
+        path = DEVELOPMENT_DB
+    elif mode in {"test", "demo"}:
+        path = Path(os.environ["CONTENTOPS_DB_PATH"])
+        if not path.is_absolute() or path.resolve().is_relative_to(DEFAULT_CONTENTOPS_DB_PATH.parent.resolve()):
+            raise ValueError("An isolated absolute path outside .data is required.")
+        if mode == "test" and not path.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve()):
+            raise ValueError("Tests require a temporary database.")
+    else:
+        raise ValueError("Unknown workspace.")
+    return Settings(_env_file=None, contentops_db_path=path, app_env="development", auth_mode="local",
+                    contentops_database_url="", contentops_database_schema="", mcp_public_url="",
+                    mcp_host="127.0.0.1", supabase_url=None, contentops_owner_user_id=None)
+
+
+settings = runtime_settings()

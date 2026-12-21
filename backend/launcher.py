@@ -28,7 +28,7 @@ def status(message):
     print(message, flush=True)
 
 
-def load_api(preview_db):
+def load_api(preview_db, *, personal=False):
     # Settings resolve relative SQLite paths from backend/, just as with uv --directory backend.
     os.chdir(BACKEND)
     if preview_db:
@@ -36,9 +36,12 @@ def load_api(preview_db):
         if not preview_db.is_absolute() or path.is_relative_to((BACKEND / ".data").resolve()):
             raise StartupError("A próbaadatbázishoz adj meg teljes elérési utat a backend/.data mappán kívül.")
         os.environ.update(
-            CONTENTOPS_DB_PATH=str(path), CONTENTOPS_DATABASE_URL="", CONTENTOPS_DATABASE_SCHEMA="",
+            CONTENTOPS_WORKSPACE="demo", CONTENTOPS_DB_PATH=str(path),
+            CONTENTOPS_DATABASE_URL="", CONTENTOPS_DATABASE_SCHEMA="",
             APP_ENV="development", AUTH_MODE="local", MCP_HOST=HOST, MCP_PORT="8001",
         )
+    else:
+        os.environ.update(CONTENTOPS_WORKSPACE="personal" if personal else "development", APP_ENV="development")
     try:
         from app.main import app, settings
     except ImportError:
@@ -270,7 +273,8 @@ def launch(args):
     with reserve(args.api_port) as sock:
         with reserve(args.web_port):
             status("Indul a ContentOps…")
-            app = load_api(args.preview_db)
+            status("Munkatér · " + ("személyes" if args.personal else "próba" if args.preview_db else "fejlesztői"))
+            app = load_api(args.preview_db, personal=args.personal)
             env = web_environment(args.api_port)
             ensure_build(node, env, args.skip_build)
         status("Ellenőrzöm az adatbázist és a böngészőből elérhető felületet…")
@@ -278,16 +282,33 @@ def launch(args):
             controls(app, f"http://{HOST}:{args.web_port}", running, args.no_browser)
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="ContentOps – helyi indítás")
-    parser.add_argument("--api-port", type=int, default=8000)
-    parser.add_argument("--web-port", type=int, default=3000)
-    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--api-port", type=int)
+    parser.add_argument("--web-port", type=int)
+    parser.add_argument("--personal", action="store_true", help="A saját munkatér (backend/.data).")
+    parser.add_argument("--development", action="store_true", help="Az elkülönített fejlesztői munkatér.")
     parser.add_argument("--preview-db", type=Path)
+    parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--skip-build", action="store_true")
-    args = parser.parse_args()
+    # Only ContentOps.cmd passes this. A direct `python launcher.py` stays in the development workspace.
+    parser.add_argument("--shortcut", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if args.personal + args.development + bool(args.preview_db) > 1:
+        parser.error("Egyszerre csak egy munkatér indítható: --personal, --development vagy --preview-db.")
+    if args.shortcut and not (args.development or args.preview_db):
+        args.personal = True
+    if args.api_port is None:
+        args.api_port = 18000 if args.personal else 18626 if args.preview_db else 8000
+    if args.web_port is None:
+        args.web_port = 3000 if args.personal else 18627 if args.preview_db else 3100
     if args.skip_build and not args.preview_db:
         parser.error("--skip-build csak elkülönített próbaadatbázissal használható")
+    return args
+
+
+def main():
+    args = parse_args()
     try:
         launch(args)
     except KeyboardInterrupt:

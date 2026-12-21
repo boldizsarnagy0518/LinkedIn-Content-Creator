@@ -127,3 +127,33 @@ def test_preview_rejects_normal_database_folder(monkeypatch):
     monkeypatch.setattr(launcher.os, "chdir", lambda _: None)
     with pytest.raises(launcher.StartupError, match="backend/.data"):
         launcher.load_api(launcher.BACKEND / ".data/contentops.db")
+
+
+@pytest.mark.parametrize(("argv", "personal", "ports"), [
+    (["--shortcut"], True, (18000, 3000)),
+    (["--shortcut", "--no-browser"], True, (18000, 3000)),
+    (["--shortcut", "--development"], False, (8000, 3100)),
+    (["--shortcut", "--preview-db", "C:/trial/preview.db"], False, (18626, 18627)),
+    ([], False, (8000, 3100)),
+    (["--no-browser"], False, (8000, 3100)),
+])
+def test_only_the_shortcut_opens_the_personal_workspace_by_default(argv, personal, ports):
+    args = launcher.parse_args(argv)
+    assert args.personal is personal
+    assert (args.api_port, args.web_port) == ports
+
+
+@pytest.mark.parametrize("argv", [
+    ["--personal", "--development"],
+    ["--personal", "--preview-db", "C:/trial/preview.db"],
+    ["--development", "--preview-db", "C:/trial/preview.db"],
+])
+def test_one_workspace_per_launch(argv, capsys):
+    with pytest.raises(SystemExit):
+        launcher.parse_args(argv)
+    assert "Egyszerre csak egy munkatér" in capsys.readouterr().err
+
+
+def test_shortcut_script_requests_the_personal_default():
+    script = (launcher.ROOT / "ContentOps.cmd").read_text(encoding="utf-8")
+    assert '"backend\\launcher.py" --shortcut %*' in script

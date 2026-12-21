@@ -11,7 +11,7 @@ if not exist "backend\.venv\Scripts\python.exe" (
     echo uv sync --frozen --directory backend
     goto :failed
 )
-"backend\.venv\Scripts\python.exe" -X utf8 "backend\launcher.py" %*
+"backend\.venv\Scripts\python.exe" -X utf8 "backend\launcher.py" --shortcut %*
 if errorlevel 1 goto :failed
 popd
 exit /b 0
