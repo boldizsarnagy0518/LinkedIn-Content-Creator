@@ -12,6 +12,7 @@ from app.config import settings
 from app.content.api import profile_router
 from app.content.api import router as content_router
 from app.content.dependencies import _get_content_workflow_service
+from app.content.knowledge_api import router as knowledge_router
 from app.content.repository import ConflictError, NotFoundError, WorkflowError
 from app.models import ApiErrorResponse, HealthResponse
 
@@ -46,6 +47,14 @@ app.add_middleware(
 )
 app.include_router(content_router)
 app.include_router(profile_router)
+app.include_router(knowledge_router)
+
+
+@app.middleware("http")
+async def prevent_caching(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 def get_request_id(value: str | None) -> str:

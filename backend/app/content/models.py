@@ -1,7 +1,8 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ContentSourceKind(StrEnum):
@@ -92,7 +93,21 @@ class PerformanceSnapshot(BaseModel):
     recorded_at: datetime
 
 
+class Access(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confidentiality: Literal["private", "shareable"] = "private"
+    ai_allowed: bool = False
+    publication_allowed: bool = False
+
+    @model_validator(mode="after")
+    def enforce_private(self):
+        if self.confidentiality == "private" and (self.ai_allowed or self.publication_allowed):
+            raise ValueError("A private item cannot be shared.")
+        return self
+
+
 class ContentItemSummary(BaseModel):
+    access: Access = Field(default_factory=Access)
     published_version_id: str | None = None
     id: str
     title: str
@@ -117,6 +132,7 @@ class ContentItemDetail(ContentItemSummary):
 class ContentItemList(BaseModel):
     items: list[ContentItemSummary]
     count: int = Field(ge=0)
+    has_more: bool = False
 
 
 class WritingProfile(BaseModel):
@@ -137,10 +153,18 @@ class PastPost(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     body: str = Field(min_length=1, max_length=5000)
     topics: str = Field(default="", max_length=500)
-    use_as_example: bool = True
+    use_as_example: bool = False
+
+
+ContextField = Literal["style", "audience", "background", "expertise", "projects", "facts", "avoid", "examples"]
 
 
 class AuthorMemory(BaseModel):
+    expertise: str = Field(default="", max_length=3000)
+    projects: str = Field(default="", max_length=4000)
+    facts: str = Field(default="", max_length=3000)
+    avoid: str = Field(default="", max_length=2000)
+    mcp_fields: list[ContextField] = Field(default_factory=lambda: ["style", "audience"], max_length=8)
     background: str = Field(default="", max_length=12000)
     past_posts: list[PastPost] = Field(default_factory=list, max_length=50)
     revision: str = Field(default="empty", min_length=1, max_length=64)

@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from sharing import allow
 
 from app.content.models import PublicationPlanStatus
 from app.content.repository import ConflictError, SQLiteContentRepository, WorkflowError
@@ -17,6 +18,7 @@ def make_service(database_path: Path) -> ContentWorkflowService:
 
 def approved_item(service: ContentWorkflowService, suffix: str) -> tuple[str, str]:
     item = service.capture_idea("Posted right away.", f"idea-direct-{suffix}")
+    allow(service, item.id, publish=True)
     version = service.save_draft_version(
         item.id, "Approved copy", f"draft-direct-{suffix}", expected_current_version_id="source"
     ).versions[-1]
@@ -70,6 +72,7 @@ def test_direct_publication_records_the_confirmed_fact_without_a_plan(tmp_path: 
 def test_direct_publication_requires_the_current_approved_version(tmp_path: Path) -> None:
     service = make_service(tmp_path / "contentops.db")
     item = service.capture_idea("Not approved yet.", "idea-direct-unapproved")
+    allow(service, item.id, publish=True)
     version = service.save_draft_version(
         item.id, "Draft only", "draft-direct-unapproved", expected_current_version_id="source"
     ).versions[-1]

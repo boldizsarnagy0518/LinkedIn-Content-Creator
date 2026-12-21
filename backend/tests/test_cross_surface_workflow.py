@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 from mcp import Client
+from sharing import allow
 
 from app.content.dependencies import get_content_workflow_service
 from app.content.repository import SQLiteContentRepository
@@ -34,6 +35,7 @@ def test_api_capture_mcp_revision_and_owner_approval(tmp_path: Path) -> None:
             )
             assert capture_response.status_code == 201
             content_item_id = capture_response.json()["id"]
+            allow(application_service, content_item_id, ai=True)
 
             with socket.socket() as probe_socket:
                 probe_socket.bind(("127.0.0.1", 0))

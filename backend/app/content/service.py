@@ -59,8 +59,10 @@ class ContentWorkflowService:
             idempotency_key=self._required(idempotency_key, "idempotency_key"),
         )
 
-    def list_content_items(self, status: ContentStatus | None, limit: int) -> ContentItemList:
-        return self.repository.list_content_items(status=status, limit=limit)
+    def list_content_items(
+        self, status: ContentStatus | None, limit: int, q: str = "", offset: int = 0, published: bool | None = None
+    ) -> ContentItemList:
+        return self.repository.list_content_items(status, limit, q, offset, published)
 
     def get_content_item(self, content_item_id: str) -> ContentItemDetail:
         return self.repository.get_content_item(self._required(content_item_id, "content_item_id"))

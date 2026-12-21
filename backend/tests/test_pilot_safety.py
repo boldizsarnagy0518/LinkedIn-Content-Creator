@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sharing import allow
 from test_preflight import configs
 
 from app.backup import copy_workspace
@@ -25,6 +26,7 @@ def service(tmp_path):
 
 def approved(service):
     item = service.capture_idea("Pilot test", "pilot-idea")
+    allow(service, item.id, publish=True)
     version = service.save_draft_version(item.id, "First", "pilot-draft", "source").versions[-1]
     service.approve_draft(item.id, version.id, version.content_hash, "pilot-approval")
     return item.id, version.id
@@ -238,6 +240,9 @@ def test_append_evidence_preserves_original_and_approval_boundary(service):
                 "idempotency_key": "another-url",
             }
         )
+    with pytest.raises(ConflictError):
+        service.record_direct_publication(idea.id, version.id, "UTC", "direct-post")
+    allow(service, idea.id, publish=True)
     published = service.record_direct_publication(idea.id, version.id, "UTC", "direct-post")
     assert published.published_version_id == version.id
     assert service.list_content_items(None, 100).items[0].published_version_id == version.id

@@ -204,6 +204,11 @@ def test_application_api_supports_review_and_profile_workflow(
     assert approval_response.status_code == 200
     assert approval_response.json()["active_approval"]["version_id"] == version["id"]
 
+    assert client.post(f"/content-items/{item['id']}/access",
+                       headers={"X-Owner-Code": app.state.owner_code},
+                       json={"expected": approval_response.json()["updated_at"],
+                             "access": {"confidentiality": "shareable", "publication_allowed": True}}
+                       ).status_code == 200
     plan_response = client.put(
         f"/content-items/{item['id']}/publication-plan",
         json={
@@ -271,6 +276,11 @@ def test_direct_publication_http_route_records_post_link(content_client: tuple[T
         },
     )
     assert approved.status_code == 200
+    assert client.post(f"/content-items/{item['id']}/access",
+                       headers={"X-Owner-Code": app.state.owner_code},
+                       json={"expected": approved.json()["updated_at"],
+                             "access": {"confidentiality": "shareable", "publication_allowed": True}}
+                       ).status_code == 200
 
     rejected = client.post(
         f"/content-items/{item['id']}/publication/direct",
@@ -297,3 +307,13 @@ def test_direct_publication_http_route_records_post_link(content_client: tuple[T
     assert plan["status"] == "published"
     assert plan["post_url"] == "https://www.linkedin.com/posts/example-activity-1"
     assert plan["published_at"] is not None
+
+
+def test_http_search_and_backup_status(content_client):
+    client, _ = content_client
+    assert client.get("/writing-profile/backup").json()["state"] == "pending"
+    client.post("/content-items/ideas", json={"title": "Cím", "raw_idea": "Tűréshatár", "idempotency_key": "test-key7"})
+    assert client.get("/writing-profile/backup").json()["state"] == "verified"
+    assert client.get("/content-items?q=tureshatar&offset=0").json()["count"] == 1
+    assert client.get("/content-items?offset=-1").status_code == 422
+    assert client.get("/content-items?q=else").json()["count"] == 0

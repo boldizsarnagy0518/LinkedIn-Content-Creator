@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from sharing import allow
 
 from app.content.models import ContentStatus, PublicationPlanStatus
 from app.content.repository import ConflictError, SQLiteContentRepository
@@ -20,6 +21,7 @@ def test_full_review_flow_keeps_versions_and_invalidates_stale_approval(tmp_path
         title="AI workflow",
         idempotency_key="idea-request-001",
     )
+    allow(service, item.id, ai=True)
     assert item.status is ContentStatus.CAPTURED
 
     version_one = service.save_draft_version(
@@ -163,6 +165,7 @@ def test_publication_state_requires_approval_and_never_implies_external_action(t
         item.id, "Reviewed draft", "draft-plan-001", expected_current_version_id="source"
     )
     version = drafted.versions[-1]
+    allow(service, item.id, publish=True)
     planned_for = datetime.now(UTC) + timedelta(days=2)
 
     with pytest.raises(ConflictError, match="currently approved"):
@@ -229,6 +232,7 @@ def test_new_version_cancels_a_stale_publication_plan(tmp_path: Path) -> None:
     first = service.save_draft_version(
         item.id, "Version one", "draft-cancel-001", expected_current_version_id="source"
     ).versions[-1]
+    allow(service, item.id, publish=True)
     service.approve_draft(item.id, first.id, first.content_hash, "approve-cancel-001")
     planned = service.set_publication_plan(
         item.id,

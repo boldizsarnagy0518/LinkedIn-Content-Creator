@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Protocol
 
 from app.content.models import (
+    Access,
     AuthorMemory,
     ContentItemDetail,
     ContentItemList,
@@ -15,6 +16,14 @@ from app.content.models import (
 
 class ContentRepository(Protocol):
     """Persistence boundary used by the HTTP and MCP application services."""
+
+    ai_only: bool
+
+    def change_access(self, item_id: str, expected: datetime, access: Access) -> ContentItemDetail: ...
+
+    def delete_content(self, item_id: str, expected: datetime) -> None: ...
+
+    def backup_status(self) -> dict: ...
 
     def get_author_memory(self) -> AuthorMemory: ...
 
@@ -30,7 +39,9 @@ class ContentRepository(Protocol):
         idempotency_key: str,
     ) -> ContentItemDetail: ...
 
-    def list_content_items(self, status: ContentStatus | None, limit: int) -> ContentItemList: ...
+    def list_content_items(
+        self, status: ContentStatus | None, limit: int, q: str = "", offset: int = 0, published: bool | None = None
+    ) -> ContentItemList: ...
 
     def get_content_item(self, content_item_id: str) -> ContentItemDetail: ...
 

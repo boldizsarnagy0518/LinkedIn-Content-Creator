@@ -7,10 +7,15 @@ import time
 from pathlib import Path
 
 from mcp import Client
+from sharing import allow
 
+from app.content.repository import SQLiteContentRepository
+from app.content.service import ContentWorkflowService
 from app.mcp_server import create_mcp_server
 
 ALLOWED = {
+    "contentops_search_knowledge",
+    "contentops_get_knowledge",
     "contentops_capture_idea",
     "contentops_capture_research",
     "contentops_list_content_items",
@@ -35,7 +40,7 @@ DENIED = [
 ]
 
 
-async def assert_restricted(client):
+async def assert_restricted(client, path):
     assert {tool.name for tool in (await client.list_tools()).tools} == ALLOWED
     for name in DENIED:
         result = await client.call_tool(name, {})
@@ -57,7 +62,12 @@ async def assert_restricted(client):
             "idempotency_key": "guard-idea",
         },
     )
-    item_id = created.structured_content["id"]
+    assert created.structured_content["saved"] and created.structured_content["requires_owner_access"]
+    assert created.structured_content["id"] is None and not created.structured_content["sources"]
+    owner = ContentWorkflowService(SQLiteContentRepository(path))
+    item_id = owner.list_content_items(None, 1).items[0].id
+    assert (await client.call_tool("contentops_get_content_item", {"content_item_id": item_id})).is_error
+    allow(owner, item_id, ai=True)
     request = {
         "content_item_id": item_id,
         "body": "Original",
@@ -100,12 +110,14 @@ def test_mcp_tools_advertise_accurate_annotations_and_structured_results(tmp_pat
             )
             assert result.is_error is not True
             assert result.structured_content is not None
-            assert result.structured_content["status"] == "captured"
-            assert result.structured_content["versions"] == []
+            assert result.structured_content["requires_owner_access"]
+            owner = ContentWorkflowService(SQLiteContentRepository(tmp_path / "contentops.db"))
+            item_id = owner.list_content_items(None, 1).items[0].id
+            allow(owner, item_id, ai=True)
             attached = await client.call_tool(
                 "contentops_capture_research",
                 {
-                    "content_item_id": result.structured_content["id"],
+                    "content_item_id": item_id,
                     "expected_current_version_id": "source",
                     "topic": "Test claim",
                     "research_notes": "Check the date",
@@ -113,7 +125,7 @@ def test_mcp_tools_advertise_accurate_annotations_and_structured_results(tmp_pat
                     "idempotency_key": "attach-existing-source",
                 },
             )
-            assert attached.structured_content["id"] == result.structured_content["id"]
+            assert attached.structured_content["id"] == item_id
             assert attached.structured_content["sources"][0]["note"] == "Check the date"
 
     asyncio.run(scenario())
@@ -127,6 +139,7 @@ def test_streamable_http_server_exposes_mcp_endpoint(tmp_path: Path) -> None:
     environment = os.environ.copy()
     environment.update(
         {
+            "CONTENTOPS_WORKSPACE": "test",
             "CONTENTOPS_DB_PATH": str(tmp_path / "http-contentops.db"),
             "MCP_HOST": "127.0.0.1",
             "MCP_PORT": str(port),
@@ -144,7 +157,7 @@ def test_streamable_http_server_exposes_mcp_endpoint(tmp_path: Path) -> None:
 
     async def probe() -> set[str]:
         async with Client(f"http://127.0.0.1:{port}/mcp") as client:
-            await assert_restricted(client)
+            await assert_restricted(client, tmp_path / "http-contentops.db")
             return ALLOWED
 
     try:
@@ -156,6 +169,8 @@ def test_streamable_http_server_exposes_mcp_endpoint(tmp_path: Path) -> None:
             try:
                 tool_names = asyncio.run(probe())
                 break
+            except (AssertionError, IndexError, TypeError):
+                raise
             except Exception as error:  # noqa: BLE001 - retry while the subprocess starts
                 last_error = error
                 time.sleep(0.1)
@@ -179,9 +194,9 @@ def test_stdio_denies_owner_tools(tmp_path):
         params = StdioServerParameters(
             command=sys.executable,
             args=["-m", "app.mcp_server"],
-            env={**os.environ, "CONTENTOPS_DB_PATH": str(tmp_path / "stdio.db")},
+            env={**os.environ, "CONTENTOPS_WORKSPACE": "test", "CONTENTOPS_DB_PATH": str(tmp_path / "stdio.db")},
         )
         async with Client(stdio_client(params)) as client:
-            await assert_restricted(client)
+            await assert_restricted(client, tmp_path / "stdio.db")
 
     asyncio.run(probe())
