@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/app/_components/modal";
 import { getAuthorMemory, saveAuthorMemory } from "@/lib/contentops-api";
+import { fieldLabels, defaultFields, profileFields } from "@/lib/workspace-drafts";
 import type { AuthorMemory } from "@/types/content";
 import styles from "@/app/workspace.module.css";
 
@@ -49,7 +50,29 @@ export function AuthorMemoryDialog({ onClose }: { onClose: () => void }) {
             placeholder="Mivel foglalkozol, milyen tapasztalataid vannak, miről szeretsz írni? Milyen célból posztolsz?"
             onChange={(event) => update({ ...memory, background: event.target.value })} />
         </label>
-        <p className={styles.handoffNote}>Másold be a saját korábbi posztjaidat. Az AI-asszisztens ezekből kap mintát a témáidra, szóhasználatodra és a szövegeid felépítésére. Nem indul külön modellbetanítás.</p>
+        <details className={styles.disclosure}>
+          <summary>Szakterületek, projektek és személyes tények</summary>
+          {(["expertise", "projects", "facts", "avoid"] as const).map(f =>
+            <label key={f}>{fieldLabels[f]}
+              <textarea rows={3} disabled={busy} maxLength={f === "projects" ? 4000 : f === "avoid" ? 2000 : 3000}
+                value={memory[f] ?? ""} onChange={e => update({ ...memory, [f]: e.target.value })} />
+            </label>)}
+          <p className={styles.handoffNote}>Csak ellenőrzött, megosztható részleteket írj ide. Hagyd ki az ügyféladatokat és a belső adatokat.</p>
+        </details>
+        <details className={styles.disclosure}>
+          <summary>Mit olvashat az MCP a profilból?</summary>
+          <p className={styles.handoffNote}>A nyelv mindig elérhető. Csak az alábbi engedélyezett részeket kérheti le egy csatlakoztatott kliens.
+            Ez a beállítás a bejegyzésekhez és a forrásokhoz való hozzáférést nem korlátozza.</p>
+          {profileFields.map(f => {
+            const fields = memory.mcp_fields ?? defaultFields;
+            return <label key={f} className={styles.memoryToggle}>
+              <input type="checkbox" checked={fields.includes(f)} disabled={busy} onChange={e => update({
+                ...memory, mcp_fields: e.target.checked ? [...fields, f] : fields.filter(k => k !== f)
+              })} />{fieldLabels[f]}
+            </label>;
+          })}
+        </details>
+        <p className={styles.handoffNote}>Másold be a saját korábbi posztjaidat. Külön jelöld meg, melyikből kaphat mintát az asszisztens. Nem indul külön modellbetanítás.</p>
         {memory.past_posts.map((post, index) => <fieldset key={index} className={styles.memoryPost} disabled={busy}>
           <legend>Korábbi poszt {index + 1}</legend>
           <label><span>Cím</span><input value={post.title} maxLength={160} required onChange={(event) => update({ ...memory, past_posts: memory.past_posts.map((entry, i) => i === index ? { ...entry, title: event.target.value } : entry) })} /></label>
@@ -58,8 +81,8 @@ export function AuthorMemoryDialog({ onClose }: { onClose: () => void }) {
           <label className={styles.memoryToggle}><input type="checkbox" checked={post.use_as_example} onChange={(event) => update({ ...memory, past_posts: memory.past_posts.map((entry, i) => i === index ? { ...entry, use_as_example: event.target.checked } : entry) })} /><span>Használja írásmintaként</span></label>
           <button type="button" className={styles.secondaryButton} onClick={() => { if (window.confirm("Eltávolítod ezt a posztot a gyűjteményből?")) update({ ...memory, past_posts: memory.past_posts.filter((_, i) => i !== index) }); }}>Poszt eltávolítása</button>
         </fieldset>)}
-        <button type="button" className={styles.secondaryButton} disabled={busy || memory.past_posts.length >= 50} onClick={() => update({ ...memory, past_posts: [{ title: "", body: "", topics: "", use_as_example: true }, ...memory.past_posts] })}>Korábbi poszt hozzáadása ({memory.past_posts.length}/50)</button>
-        <p className={styles.handoffNote}>Írás előtt az MCP átadja a hátteredet, az első kiválasztott mintákat és az alkalmazásban jóváhagyott szövegeidet. Az írási beállításoknál megadott kifejezett kéréseid elsőbbséget élveznek.</p>
+        <button type="button" className={styles.secondaryButton} disabled={busy || memory.past_posts.length >= 50} onClick={() => update({ ...memory, past_posts: [{ title: "", body: "", topics: "", use_as_example: false }, ...memory.past_posts] })}>Korábbi poszt hozzáadása ({memory.past_posts.length}/50)</button>
+        <p className={styles.handoffNote}>Az MCP csak külön engedéllyel kap a megjelölt mintákból, alapból egyet, kérésre legfeljebb tízet. A kézi kérésben te választhatsz egy mintát.</p>
         <button className={styles.primaryButton} disabled={busy || !dirty || memory.past_posts.some((post) => !post.title.trim() || !post.body.trim())}>{busy ? "Mentés…" : "Profil és posztok mentése"}</button>
         {saved && <p role="status">Elmentve. A következő MCP-kérés már használhatja.</p>}
       </>}

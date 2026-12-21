@@ -37,6 +37,13 @@ profile_router = APIRouter(prefix="/writing-profile", tags=["writing profile"])
 WorkflowService = Annotated[ContentWorkflowService, Depends(get_content_workflow_service)]
 
 
+def check_owner_code(http_request: Request, x_owner_code: str | None):
+    if settings.auth_mode == "local":
+        code = getattr(http_request.app.state, "owner_code", None)
+        if not code or not secrets.compare_digest(code.encode(), (x_owner_code or "").encode()):
+            raise HTTPException(403, "Invalid local approval code.")
+
+
 @router.post("/ideas", response_model=ContentItemDetail, status_code=status.HTTP_201_CREATED)
 def capture_idea(
     request: CaptureIdeaRequest,
@@ -73,8 +80,11 @@ def list_content_items(
     service: WorkflowService,
     status_filter: Annotated[ContentStatus | None, Query(alias="status")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    q: Annotated[str, Query(max_length=160)] = "",
+    offset: Annotated[int, Query(ge=0, le=10_000_000)] = 0,
+    published: bool | None = None,
 ) -> ContentItemList:
-    return service.list_content_items(status=status_filter, limit=limit)
+    return service.list_content_items(status_filter, limit, q, offset, published)
 
 
 @router.get("/{content_item_id}", response_model=ContentItemDetail)
@@ -127,10 +137,7 @@ def approve_draft(
     # Hosted requests already require the owner's non-OAuth session via the service dependency.
     if not request.human_confirmed:
         raise HTTPException(403, "Human confirmation required.")
-    if settings.auth_mode == "local":
-        code = getattr(http_request.app.state, "owner_code", None)
-        if not code or not secrets.compare_digest(code.encode(), (x_owner_code or "").encode()):
-            raise HTTPException(403, "Invalid local approval code.")
+    check_owner_code(http_request, x_owner_code)
     return service.approve_draft(
         content_item_id=content_item_id,
         version_id=request.version_id,
@@ -247,6 +254,11 @@ def record_performance_snapshot(
 @profile_router.get("", response_model=WritingProfile)
 def get_writing_profile(service: WorkflowService) -> WritingProfile:
     return service.get_writing_context(max_examples=0).profile
+
+
+@profile_router.get("/backup")
+def backup_status(service: WorkflowService) -> dict:
+    return service.repository.backup_status()
 
 
 @profile_router.get("/memory", response_model=AuthorMemory)

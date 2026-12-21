@@ -47,7 +47,14 @@ function normalizeContentItemSummaryRecord(value: Record<string, unknown>): Cont
     throw new Error("Backend contract error: content status is invalid");
   }
 
+  const access = isRecord(value.access) ? value.access : {};
+  const shared = access.confidentiality === "shareable";
   return {
+    access: {
+      confidentiality: shared ? "shareable" : "private",
+      ai_allowed: shared && access.ai_allowed === true,
+      publication_allowed: shared && access.publication_allowed === true
+    },
     id: readString(value.id, "id"),
     title: readString(value.title, "title"),
     sourceKind,
@@ -231,7 +238,8 @@ export function normalizeContentItemList(value: unknown): ContentItemListRespons
 
   return {
     items: value.items.map(normalizeContentItemSummary),
-    count: value.count
+    count: value.count,
+    hasMore: value.has_more === true
   };
 }
 

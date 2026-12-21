@@ -35,17 +35,11 @@ A **Beállítások → Írási stílus** részen külön állítod be a stílusu
 
 ### Hogyan használja a régi posztjaidat?
 
-Legfeljebb 50 posztot tárolhatsz. Minden posztnál kikapcsolható a **Használja írásmintaként** jelölő. Ettől megmarad a gyűjteményben, de nem kerül az alapértelmezett írási kontextusba.
+A korábbi posztok közül legfeljebb ötvenet tárolhatsz. A **Használja írásmintaként** az új bejegyzéseknél alapból ki van kapcsolva. A tények, a szakértelem, a projektek és a kerülendő fordulatok külön mezőket kaptak. A friss telepítés alapnyelve angol. Meglévő profilnál nézd meg a beállított nyelvet.
 
-Írás előtt az asszisztens a következőket kapja az MCP-től:
+A **Mit olvashat az MCP a profilból?** alatt tartósan szűkítheted a hozzáférést. A nyelv mindig olvasható, a stílus és a célközönség alapból engedélyezett. A szakmai hátteret, az írásmintákat és a többi új mezőt külön kell engedélyezned. A korábbi jóváhagyott szövegek és a teljes témalista kimaradnak az automatikus kontextusból. A mentett bejegyzéseket egy csatlakozott kliens külön továbbra is keresheti és olvashatja.
 
-- a szakmai hátteredet és a hangprofilodat;
-- az engedélyezett régi posztok teljes cím- és témalistáját;
-- alapértelmezésben egy engedélyezett korábbi posztot és egy jóváhagyott szöveget. A kért mennyiség könyvtáranként 0–10 között állítható.
-
-A teljes gyűjteményt a webes felületen kezelheted. Az MCP nem kap hozzá külön kezelőeszközt. Az újonnan hozzáadott minta a lista elejére kerül. Az asszisztens a megadott kontextusból ír. Ellenőrizd a hangnemet a saját példáiddal.
-
-A régi posztokat a **Profil és korábbi posztok** ablakban adhatod hozzá. Az asszisztens ezt a gyűjteményt nem módosíthatja.
+Minden kérésnél nézd át a **Mit adok át?** mezőit. Kiválaszthatsz egy engedélyezett írásmintát, kérhetsz vagy elhagyhatsz visszajelzést és forrásokat. Az eredeti ötletben eleve szereplő részletek megmaradnak. A kézi úton ezeket még kitakarhatod. Az MCP-kérés beállításai a kliensnek szóló utasítások, az érvényesített profilhatárt a szerver olvassa. A [kapcsolati útmutató](MCP_HU.md) bemutatja az eltérést.
 
 ## 2. Séta közben eszedbe jut valami
 
@@ -53,7 +47,7 @@ Nyisd meg az **Új ötlet** ablakot. Írd le néhány mondatban a felismerést; 
 
 **Mentés későbbre:** a gondolat bekerül a gyűjteménybe. Nem indul generálás, nem kell rögtön posztot készítened belőle.
 
-**Mentés és AI-kérés** után két út közül választhatsz. A **ChatGPT / Claude** nézet a másolható szöveget mutatja. Ellenőrizd a személyes részleteket, szükség esetén írd át a kérést, majd küldd el a saját beszélgetésedben. Az elkészült szöveget illeszd be a szerkesztőbe. Az **MCP-kapcsolat** nézetben egy [csatlakoztatott asszisztens](MCP_IDEA_WORKFLOW.md) lekérheti a tételt és visszamentheti az új változatot. A két nézőpontot kérő kapcsolóval előbb irányt választhatsz.
+**Mentés és AI-kérés** után két út közül választhatsz. A **ChatGPT / Claude** nézet a másolható szöveget mutatja. Ellenőrizd a személyes részleteket, szükség esetén írd át a kérést, majd küldd el a saját beszélgetésedben. Az elkészült szöveget illeszd be a szerkesztőbe. Az **MCP-kapcsolat** nézetben egy [csatlakoztatott asszisztens](MCP_HU.md) lekérheti a tételt és visszamentheti az új változatot. Az **Előbb nézőpontokat kérek** beállítás két vagy három irány közül enged választani mentés előtt.
 
 A gombnyomás és a másolás nem indít önálló AI-háttérfeladatot. A munka az asszisztensnél, az elküldött kérés után indul. A webre visszatérve, illetve látható lapon 15 másodpercenként az alkalmazás ellenőrzi az új változatokat.
 
@@ -61,7 +55,7 @@ A gombnyomás és a másolás nem indít önálló AI-háttérfeladatot. A munka
 
 A kutatást az asszisztenstől kérd. Például:
 
-> Nézd meg a ContentOpsban a profilomat és a korábbi posztjaim témáit. Keress három hozzám illő témát. Mindegyikhez adj elsődleges forrást, dátumot és egy indoklást, hogy miért lenne releváns nekem. Először csak javasolj, ne készíts posztot.
+> Nézd meg a ContentOpsban az engedélyezett célközönséget és az általam kiválasztott mintát. Keress három hozzám illő témát. Mindegyikhez adj elsődleges forrást, dátumot és egy indoklást, hogy miért lenne releváns nekem. Először csak javasolj, ne készíts posztot.
 
 A kiválasztott témához kérj mentett kutatási jegyzetet és forráslinkeket a ContentOpsba, majd draftot. Saját kutatást a weben az **Új ötlet → Kutatás** módban is rögzíthetsz: téma, jegyzet és soronként egy forráslink szükséges.
 
@@ -71,11 +65,13 @@ A **Források** alatt válaszd a **Forrás hozzáadása** lehetőséget. Írd be
 
 ## 4. Szerkesztés és visszajelzés
 
-Újranyitáskor a böngésző az utolsó megnyitott, még aktív bejegyzést keresi a legutóbbi száz között. A **Ctrl K** a címkeresőbe visz. Ékezetek nélkül is kereshetsz. A nyílbillentyűkkel válassz, majd nyomj Entert. A lista szűrése közben a kézirat nyitva marad. Telefonon a bal nyíl mutatja a listát, a **+** új ötletet nyit. A lista alján válthatsz világos és sötét téma között.
+Újranyitáskor a böngésző az utolsó megnyitott, még aktív bejegyzést keresi a legutóbbi száz között. A **Ctrl K** a teljes mentett gyűjteményben keres, egyszerre száz találattal. A cím, eredeti ötlet, korábbi vázlatok, visszajelzések, forráscímek, linkek és jegyzetek szövegrészletei ékezet nélkül is kereshetők. Régi szöveg találatánál a verziólistát is nézd meg. Archivált bejegyzéshez válaszd az **Archívum** szűrőt. A mentetlen szöveg nem kereshető. A nyílbillentyűkkel válassz, majd nyomj Entert. A lista szűrése közben a kézirat nyitva marad. Telefonon a bal nyíl mutatja a listát, a **+** új ötletet nyit. A lista alján válthatsz világos és sötét téma között.
 
 Az **Alt N** új ötletet nyit. A fókusznézetet a felső sarkok ikonjával vagy az **Alt F** billentyűkkel kapcsolhatod be. Az **Esc** bezárja az aktuális panelt vagy kilép a fókusznézetből. A **Források** nyitott könyvet ábrázoló gombja az eredeti ötletet és a hozzá tartozó jegyzeteket mutatja. Az **AI-kérés** üzenetikonjával készítheted elő a ChatGPT-nek vagy Claude-nak szánt kérést. Mentett ötletnél telefonon a **Kérés előkészítése** gombot keresd.
 
-Írás közben az alkalmazás az adott böngészőben őrzi a munkapéldányt. A **Mentés** vagy a **Ctrl S** ment új, számozott változatot az adatbázisba. A másik eszközön és az MCP-ben ez a verzió látszik. A verziószámra kattintva eléred a korábbi szövegeket. Az **Összehasonlítás** az áthúzott törléseket és az aláhúzott betoldásokat is mutatja. Ha időközben új változat érkezik, nézd át az eltéréseket, mielőtt kiválasztod, melyikből dolgozol tovább.
+Az alsó szem ikon a **LinkedIn-előnézetet** mutatja. A mentetlen szöveget is ellenőrizheted asztali és mobil szélességben. Az előnézeti név és bemutatkozás csak a böngészőben marad, a linkek inaktívak. A háromsoros rövidítés és a karakterszám közelítés.
+
+Írás közben az alkalmazás böngészőlaponként külön őrzi a munkapéldányt. Frissítéskor a saját lapod szövegét keresi. Új lapon, összeomlás vagy lapbezárás után a **Másik helyi példány** alatt nézd át a félbehagyott szöveget. Az átvétel a saját lapodra másol, az eredeti másolatot külön törölheted. Tárhelyhibánál ments vagy másold ki a szöveget a bezárás előtt. Privát ablak bezárása, böngészőadatok törlése és sérült tárhely esetén elveszhet a helyi példány. A **Mentés** vagy a **Ctrl S** ment új, számozott változatot az adatbázisba. A másik eszközön és az MCP-ben ez a verzió látszik. A verziószámra kattintva eléred a korábbi szövegeket. Az **Összehasonlítás** az áthúzott törléseket és az aláhúzott betoldásokat is mutatja. Ha időközben új változat érkezik, nézd át az eltéréseket, mielőtt kiválasztod, melyikből dolgozol tovább.
 
 A **⋯** menüben elérhető a szerkesztési másolat, az eredeti ötlet újrafelhasználása, az eseménynapló és az archiválás. Közzétételhez mindig a jóváhagyott példányt másold. A **Megjelent posztok** szűrőből kiválasztott bejegyzés **Eredmények** gombja megnyitja a kézzel felvett méréseket.
 
@@ -116,7 +112,9 @@ A megjelenés után kézzel rögzítheted a megtekintéseket, reakciókat, hozz�
 
 Ha az asszisztens közben új verziót ment, miközben te szerkesztesz, az app jelzi az ütközést. Hasonlítsd össze a szövegeket, és dönts arról, melyikből dolgozol tovább. A profilgyűjtemény párhuzamos módosítása is ütközési hibát ad; mentés nélkül ne zárd be a saját változatodat, előbb másold ki, ha szükséges.
 
-A teljes helyreállításhoz készíts [SQLite-másolatot](RECOVERY.md). A **Beállítások → Exportálás** JSON-fájlt készít a szerverre mentett munkatérből, beleértve a profilt és a régi posztokat. Ez kézi export, nem automatikus biztonsági mentés. A JSON visszaimportálására jelenleg nincs felület, és a helyi adatok nem költöznek át automatikusan a felhőbe.
+Legalább két verzió és érvényes jóváhagyás után a **⋯ → Szerkesztési döntések** nézetben válaszd ki a korábbi AI-vázlatot. Ellenőrizd a szövegpárt másolás előtt. A külső asszisztens javaslatát a Beállításokban az **Új stílusjavaslat átnézése** mezőbe írhatod. A **Jóváhagyom és hozzáadom** után a **Profil mentése** rögzíti a változást.
+
+Helyi SQLite esetén a napi első sikeres íráskor ellenőrzött másolat készül. A dátum és az állapot a Beállításoknál látható. A későbbi változtatásokhoz készíts [SQLite-másolatot](RECOVERY.md). A **Beállítások → Exportálás** JSON-fájlt készít a szerverre mentett munkatérből, beleértve a profilt és a régi posztokat. Ez kézi export, nem automatikus biztonsági mentés. A JSON visszaimportálására jelenleg nincs felület, és a helyi adatok nem költöznek át automatikusan a felhőbe.
 
 Az **Archiválás** kiveszi a tételt az aktív munkából, az Archívum szűrő alatt megmarad. Az **Eseménynapló** az adott tétel mentett műveleteit mutatja.
 
@@ -124,10 +122,4 @@ Az **Archiválás** kiveszi a tételt az aktív munkából, az Archívum szűrő
 
 Helyben a web és a Python backend is fusson. A `127.0.0.1` cím mindig azt az eszközt jelenti, amelyiken megnyitod: a telefonról ez nem a számítógépedre mutat. A telefonról felhő nélkül a Tailscale-lel érheted el a gépeden futó appot: lásd a [telefonos útmutatót](TELEFON_TAILSCALE_HU.md).
 
-Ha a gépednek nem kell bekapcsolva lennie, vagy a Claude mobilappot is közvetlenül be akarod kötni, telepítsd a szolgáltatásokat a [telepítési útmutató](DEPLOYMENT_HU.md) alapján. A webet ugyanazzal a tulajdonosi fiókkal használd minden eszközön. Helyben a Claude Code a `.mcp.json` révén azonnal eléri a ContentOpsot; felhős asszisztens (Claude, ChatGPT) csak telepítés után köthető be.
-
-## Javasolt első saját menet
-
-Profil + néhány saját poszt → egy valós ötlet mentése → draftkérés Claude Code-ban vagy más csatlakoztatott asszisztensben → kézi átnézés → egy konkrét javítás → jóváhagyás → LinkedInre másolás.
-
-Az első próbához használd a [rövid tesztforgatókönyvet](FIRST_TRIAL_HU.md). A legértékesebb visszajelzés egy konkrét mondat, amely nem úgy hangzott, mint te, és a saját átiratod mellé téve.
+Kezdéshez használd a [SetPrism-próbát](SETPRISM_HU.md) és a [helyi kapcsolatot](MCP_HU.md). A számítógép kikapcsolt állapotában a helyi munkatér nem érhető el. A telefonos böngésző elérése és a felhőből érkező MCP-hívás eltérő kapcsolatot igényel.

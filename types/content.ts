@@ -8,7 +8,14 @@ export type ContentWorkflowStatus = "captured" | "draft" | "changes_requested" |
 export type ContentSourceKind = "idea" | "research";
 export type PublicationPlanStatus = "planned" | "scheduled_externally" | "published" | "cancelled";
 
+export type Access = {
+  confidentiality: "private" | "shareable";
+  ai_allowed: boolean;
+  publication_allowed: boolean;
+};
+
 export type ContentItemSummary = {
+  access: Access;
   publishedVersionId?: string | null;
   id: string;
   title: string;
@@ -105,7 +112,14 @@ export type WritingProfile = {
   updatedAt: string;
 };
 
+export type ContextField = "style" | "audience" | "background" | "expertise" | "projects" | "facts" | "avoid" | "examples";
+
 export type AuthorMemory = {
+  expertise?: string;
+  projects?: string;
+  facts?: string;
+  avoid?: string;
+  mcp_fields?: ContextField[];
   background: string;
   past_posts: { title: string; body: string; topics: string; use_as_example: boolean }[];
   revision: string;
@@ -118,6 +132,7 @@ export type CapturedContentItem = ContentItemSummary & {
 export type ContentItemListResponse = {
   items: ContentItemSummary[];
   count: number;
+  hasMore?: boolean;
 };
 
 export type WorkspaceExport = {

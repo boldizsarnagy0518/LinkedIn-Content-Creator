@@ -15,7 +15,7 @@ it("saves background and a past post with the loaded revision", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /Korábbi poszt hozzáadása/ }));
   fireEvent.change(screen.getByLabelText("Cím"), { target: { value: "Korábbi írás" } });
   fireEvent.change(screen.getByLabelText("Poszt szövege"), { target: { value: "Az én hangom." } });
-  fireEvent.click(screen.getByLabelText("Használja írásmintaként"));
+  expect((screen.getByLabelText("Használja írásmintaként") as HTMLInputElement).checked).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Profil és posztok mentése" }));
   await screen.findByRole("status");
   expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ revision: "initial", past_posts: [

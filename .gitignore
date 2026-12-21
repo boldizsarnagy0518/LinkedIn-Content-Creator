@@ -23,3 +23,18 @@ __pycache__
 # Local scratch output that is not part of the project
 tmp/
 output/
+# Private workspaces, write-ahead logs and automatic copies
+.contentops-backups/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+contentops-export-*.json
+backend/.workspaces/
+contentops-confidential-*.json
+contentops-knowledge-*.json
+**/Shares.csv
+**/LinkedInDataExport*.zip
+**/Complete_LinkedInDataExport*.zip

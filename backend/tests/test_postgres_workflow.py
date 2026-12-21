@@ -7,6 +7,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 from psycopg import sql
+from sharing import allow
 
 from app.content.models import AuthorMemory, PastPost
 from app.content.repository import ConflictError, PostgresContentRepository
@@ -33,7 +34,8 @@ def postgres_service():
 def test_real_postgres_capture_review_publication_and_parallel_retries(postgres_service):
     service = postgres_service
     memory = service.update_author_memory(AuthorMemory(
-        background="Portfolio developer", past_posts=[PastPost(title="Earlier post", body="My own writing.")],
+        background="Portfolio developer", past_posts=[
+            PastPost(title="Earlier post", body="My own writing.", use_as_example=True)],
     ), "pg-author-memory-001")
     assert service.get_writing_context(5).author_memory == memory
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -49,6 +51,7 @@ def test_real_postgres_capture_review_publication_and_parallel_retries(postgres_
         service.save_draft_version(researched.id, "Stale copy", "pg-stale-001", expected_current_version_id="source")
     approved = service.approve_draft(researched.id, version.id, version.content_hash, "pg-approve-001")
     assert approved.active_approval is not None
+    allow(service, researched.id, publish=True)
     planned = service.set_publication_plan(
         researched.id, version.id, datetime.now(UTC) + timedelta(days=1), "Europe/Budapest", "pg-plan-001"
     )
@@ -80,3 +83,13 @@ def test_real_postgres_uses_the_configured_schema_without_url_options():
     finally:
         with psycopg.connect(database_url, autocommit=True) as connection:
             connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+def test_postgres_search_literals_and_pagination(postgres_service):
+    svc = postgres_service
+    first = svc.capture_idea("Ősz 5%_csökkenés", "pg-first-search")
+    svc.capture_idea("OSZ következő", "pg-second-search")
+    page = svc.list_content_items(None, 1, "osz")
+    assert page.has_more
+    assert svc.list_content_items(None, 1, "ŐSZ", 1).items[0].id == first.id
+    assert svc.list_content_items(None, 20, "%_CSOKKENES").count == 1

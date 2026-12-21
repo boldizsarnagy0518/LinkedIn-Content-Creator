@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import tempfile
+import unicodedata
 from collections.abc import Iterable, Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
@@ -13,7 +16,9 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 
+from app.automatic_backup import LocalBackups
 from app.content.models import (
+    Access,
     Approval,
     AuthorMemory,
     ContentItemDetail,
@@ -98,12 +103,26 @@ class SqlContentRepository:
         if schema is not None and (self.database_url is None or not _SCHEMA_NAME.fullmatch(schema)):
             raise ValueError("A database schema needs a PostgreSQL URL and a lowercase identifier name.")
         self.database_schema = schema
+        self.ai_only = False
         if self.database_path is not None:
+            if os.environ.get("CONTENTOPS_WORKSPACE") == "test":
+                from app.config import DEFAULT_CONTENTOPS_DB_PATH
+
+                path = self.database_path.resolve()
+                if (not self.database_path.is_absolute()
+                        or path.is_relative_to(DEFAULT_CONTENTOPS_DB_PATH.parent.resolve())
+                        or not path.is_relative_to(Path(tempfile.gettempdir()).resolve())):
+                    raise ValueError("Tests require an isolated temporary database.")
             self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self.backups = None
+        if self.database_path is not None:
+            from app.config import settings
+            self.backups = LocalBackups(self.database_path, settings.contentops_backup_keep)
+            self.backups.before_upgrade()
         self.initialize()
 
     @contextmanager
-    def _connect(self, *, write: bool = False) -> Iterator[Any]:
+    def _connect(self, *, write: bool = False, initializing: bool = False) -> Iterator[Any]:
         if self.database_url is not None:
             from psycopg import connect
             from psycopg.rows import dict_row
@@ -124,10 +143,16 @@ class SqlContentRepository:
         with closing(sqlite3.connect(self.database_path, timeout=10)) as connection:
             connection.row_factory = sqlite3.Row
             connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute("PRAGMA secure_delete = ON")
             connection.execute("PRAGMA journal_mode = WAL")
             with connection:
                 connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 yield connection
+        if write and not initializing and self.backups:
+            self.backups.after_write()
+
+    def backup_status(self):
+        return self.backups.status() if self.backups else {"state": "hosted"}
 
     def initialize(self) -> None:
         schema = """
@@ -142,6 +167,23 @@ class SqlContentRepository:
             updated_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS knowledge_records (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            experienced_on TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            project TEXT NOT NULL,
+            tags_json TEXT NOT NULL,
+            evidence_json TEXT NOT NULL,
+            confidentiality TEXT NOT NULL DEFAULT 'private',
+            ai_allowed INTEGER NOT NULL DEFAULT 0,
+            publication_allowed INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            fingerprint TEXT NOT NULL UNIQUE
+        );
+        CREATE INDEX IF NOT EXISTS idx_knowledge_date ON knowledge_records(experienced_on DESC, id);
         CREATE TABLE IF NOT EXISTS source_references (
             id TEXT PRIMARY KEY,
             content_item_id TEXT NOT NULL REFERENCES content_items(id) ON DELETE CASCADE,
@@ -236,14 +278,20 @@ class SqlContentRepository:
         );
 
         CREATE INDEX IF NOT EXISTS idx_content_items_updated_at ON content_items(updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_sources_item ON source_references(content_item_id);
         CREATE INDEX IF NOT EXISTS idx_draft_versions_item ON draft_versions(content_item_id, version_number);
         CREATE INDEX IF NOT EXISTS idx_feedback_item ON review_feedback(content_item_id, created_at);
         CREATE INDEX IF NOT EXISTS idx_workflow_events_item ON workflow_events(content_item_id, created_at);
         CREATE INDEX IF NOT EXISTS idx_performance_snapshots_item
             ON performance_snapshots(content_item_id, recorded_at DESC);
         """
-        with self._connect(write=True) as connection:
+        with self._connect(write=True, initializing=True) as connection:
             connection.executescript(schema)
+            self._add_missing_columns(connection, "content_items", {
+                "confidentiality": "TEXT NOT NULL DEFAULT 'private'",
+                "ai_allowed": "INTEGER NOT NULL DEFAULT 0",
+                "publication_allowed": "INTEGER NOT NULL DEFAULT 0",
+            })
             self._add_missing_columns(
                 connection,
                 "publication_plans",
@@ -253,7 +301,7 @@ class SqlContentRepository:
                 """
                 INSERT INTO writing_profiles
                     (id, style_instructions, target_audience, language, updated_at)
-                VALUES ('default', ?, NULL, 'hu', ?)
+                VALUES ('default', ?, NULL, 'en', ?)
                 ON CONFLICT DO NOTHING
                 """,
                 (
@@ -286,6 +334,9 @@ class SqlContentRepository:
         payload: dict[str, Any],
         model_type: type[ModelT],
     ) -> ModelT | None:
+        # Authorise inside the same write transaction, even for an idempotent retry.
+        if self.ai_only and "content_item_id" in payload:
+            self._get_content_item(connection, str(payload["content_item_id"]))
         row = connection.execute(
             "SELECT request_hash, response_json FROM idempotency_records WHERE operation = ? AND idempotency_key = ?",
             (operation, idempotency_key),
@@ -296,7 +347,13 @@ class SqlContentRepository:
             raise ConflictError(
                 f"Idempotency key '{idempotency_key}' was already used for a different {operation} request."
             )
-        return model_type.model_validate_json(row["response_json"])
+        result = model_type.model_validate_json(row["response_json"])
+        if isinstance(result, ContentItemDetail) and operation != "create_content_item":
+            current = self._get_content_item(connection, result.id)
+            if self.ai_only:
+                return current
+            result.access = current.access
+        return result
 
     def _remember(
         self,
@@ -366,31 +423,102 @@ class SqlContentRepository:
                 details={"source_kind": source_kind.value},
                 timestamp=timestamp,
             )
-            result = self._get_content_item(connection, item_id)
+            result = self._get_content_item(connection, item_id, newly_created=True)
             self._remember(connection, "create_content_item", idempotency_key, payload, result)
             return result
 
-    def list_content_items(self, status: ContentStatus | None, limit: int) -> ContentItemList:
-        query = """SELECT ci.*, (SELECT pp.version_id FROM publication_plans pp
-                   WHERE pp.content_item_id=ci.id AND pp.status='published') AS published_version_id
-                   FROM content_items ci"""
-        params: list[Any] = []
-        if status is not None:
-            query += " WHERE status = ?"
-            params.append(status.value)
-        else:
-            query += " WHERE status != ?"
-            params.append(ContentStatus.ARCHIVED.value)
-        query += " ORDER BY updated_at DESC LIMIT ?"
-        params.append(limit)
+    def list_content_items(
+        self, status: ContentStatus | None, limit: int, q: str = "", offset: int = 0, published: bool | None = None
+    ) -> ContentItemList:
+        # Match literal substrings without LIKE wildcards, extensions or an external index.
+        query = """SELECT ci.*, pub.version_id AS published_version_id
+                   FROM content_items ci LEFT JOIN publication_plans pub
+                   ON pub.content_item_id=ci.id AND pub.status='published'"""
+        conditions = ["ci.status = ?" if status else "ci.status != ?"]
+        params: list[Any] = [(status or ContentStatus.ARCHIVED).value]
+        if self.ai_only:
+            conditions.append("ci.confidentiality='shareable' AND ci.ai_allowed=1")
+        if published is not None:
+            conditions.append("pub.version_id IS NOT NULL" if published else
+                              "(pub.version_id IS NULL OR pub.version_id <> ci.current_version_id)")
+        if q.strip():
+            upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÖŐÚÜŰáéíóöőúüű"
+            lower = "abcdefghijklmnopqrstuvwxyzaeiooouuuaeiooouuu"
+            mapping = str.maketrans(upper, lower)
+
+            def fold(value: str) -> str:
+                return unicodedata.normalize("NFC", value or "").translate(mapping)
+
+            def contains(column: str) -> str:
+                params.append(fold(q.strip()))
+                if self.database_url:
+                    return f"strpos(translate(normalize({column}, NFC), '{upper}', '{lower}'), ?) > 0"
+                return f"instr(fold_hu({column}), ?) > 0"
+
+            fields = [contains("ci.title"), contains("ci.raw_input")]
+            for table, columns in [
+                ("draft_versions", ["body"]), ("source_references", ["title", "note", "url"]),
+                ("review_feedback", ["message"]),
+            ]:
+                checks = " OR ".join(contains(f"part.{column}") for column in columns)
+                scope = ""
+                if self.ai_only and table in {"draft_versions", "review_feedback"}:
+                    column = "id" if table == "draft_versions" else "version_id"
+                    scope = f"AND part.{column}=ci.current_version_id "
+                fields.append(
+                    f"EXISTS (SELECT 1 FROM {table} part WHERE part.content_item_id=ci.id {scope}AND ({checks}))"
+                )
+            conditions.append("(" + " OR ".join(fields) + ")")
+        query += " WHERE " + " AND ".join(conditions) + " ORDER BY ci.updated_at DESC, ci.id DESC LIMIT ? OFFSET ?"
         with self._connect() as connection:
-            rows = connection.execute(query, params).fetchall()
-        items = [self._summary_from_row(row, row["published_version_id"]) for row in rows]
-        return ContentItemList(items=items, count=len(items))
+            if q.strip() and not self.database_url:
+                connection.create_function("fold_hu", 1, fold, deterministic=True)
+            rows = connection.execute(query, [*params, limit + 1, offset]).fetchall()
+        items = [self._summary_from_row(row, row["published_version_id"]) for row in rows[:limit]]
+        return ContentItemList(items=items, count=len(items), has_more=len(rows) > limit)
 
     def get_content_item(self, content_item_id: str) -> ContentItemDetail:
         with self._connect() as connection:
             return self._get_content_item(connection, content_item_id)
+
+    def _require_publication_access(self, connection, item_id):
+        row = connection.execute(
+            "SELECT 1 FROM content_items WHERE id=? AND confidentiality='shareable' AND publication_allowed=1",
+            (item_id,),
+        ).fetchone()
+        if not row:
+            raise ConflictError("A közzétételhez külön engedély szükséges.")
+
+    def change_access(self, item_id: str, expected: datetime, access: Access) -> ContentItemDetail:
+        if self.ai_only:
+            raise NotFoundError("Unavailable.")
+        with self._connect(write=True) as db:
+            current = self._get_content_item(db, item_id)
+            if current.updated_at != expected:
+                raise ConflictError("A bejegyzés közben megváltozott. Frissítsd.")
+            stamp = _now().isoformat()
+            db.execute("UPDATE content_items SET confidentiality=?, ai_allowed=?, publication_allowed=?, "
+                       "updated_at=? WHERE id=?", (access.confidentiality, int(access.ai_allowed),
+                                                  int(access.publication_allowed), stamp, item_id))
+            self._record_event(db, content_item_id=item_id, event_type="access_changed",
+                               details=access.model_dump(), timestamp=stamp)
+            return self._get_content_item(db, item_id)
+
+    def delete_content(self, item_id: str, expected: datetime) -> None:
+        if self.ai_only:
+            raise NotFoundError("Unavailable.")
+        with self._connect(write=True) as db:
+            if self._get_content_item(db, item_id).updated_at != expected:
+                raise ConflictError("A bejegyzés közben megváltozott. Frissítsd.")
+            # Old versions persisted full response snapshots, including source notes and drafts.
+            rows = db.execute("SELECT operation, idempotency_key, response_json FROM idempotency_records")
+            keys = [(r["operation"], r["idempotency_key"]) for r in rows
+                    if json.loads(r["response_json"]).get("id") == item_id]
+            db.executemany("DELETE FROM idempotency_records WHERE operation=? AND idempotency_key=?", keys)
+            for table in ("performance_snapshots", "workflow_events", "publication_plans", "approvals",
+                          "review_feedback", "draft_versions", "source_references"):
+                db.execute(f"DELETE FROM {table} WHERE content_item_id=?", (item_id,))
+            db.execute("DELETE FROM content_items WHERE id=?", (item_id,))
 
     def add_source(
         self, *, content_item_id: str, url: str, title: str | None, note: str,
@@ -690,6 +818,7 @@ class SqlContentRepository:
             "timezone": timezone,
         }
         with self._connect(write=True) as connection:
+            self._require_publication_access(connection, content_item_id)
             replay = self._replay(connection, "set_publication_plan", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
@@ -764,6 +893,7 @@ class SqlContentRepository:
             "confirmation_note": confirmation_note,
         }
         with self._connect(write=True) as connection:
+            self._require_publication_access(connection, content_item_id)
             replay = self._replay(connection, "confirm_external_schedule", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
@@ -810,6 +940,7 @@ class SqlContentRepository:
         if post_url is not None:
             payload["post_url"] = post_url
         with self._connect(write=True) as connection:
+            self._require_publication_access(connection, content_item_id)
             replay = self._replay(connection, "mark_published", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
@@ -862,6 +993,7 @@ class SqlContentRepository:
             "confirmation_note": confirmation_note,
         }
         with self._connect(write=True) as connection:
+            self._require_publication_access(connection, content_item_id)
             replay = self._replay(connection, "record_direct_publication", idempotency_key, payload, ContentItemDetail)
             if replay is not None:
                 return replay
@@ -950,6 +1082,8 @@ class SqlContentRepository:
             )
             self._record_event(connection, content_item_id=None, event_type="author_memory_updated",
                                details={"post_count": len(result.past_posts)}, timestamp=_now().isoformat())
+            # A replaced profile may have removed examples. Never replay a deleted copy.
+            connection.execute("DELETE FROM idempotency_records WHERE operation='update_author_memory'")
             self._remember(connection, "update_author_memory", idempotency_key, payload, result)
             return result
 
@@ -977,8 +1111,9 @@ class SqlContentRepository:
                         AND pp.version_id = a.version_id
                         AND pp.status = 'published'
                     WHERE
-                        (ci.status = 'approved' AND ci.current_version_id = a.version_id)
-                        OR pp.id IS NOT NULL
+                          ci.confidentiality='shareable' AND ci.ai_allowed=1 AND
+                          ((ci.status = 'approved' AND ci.current_version_id = a.version_id)
+                        OR pp.id IS NOT NULL)
                 )
                 SELECT content_item_id, title, body, approved_at
                 FROM candidates
@@ -1202,8 +1337,9 @@ class SqlContentRepository:
             raise ConflictError("This publication plan has changed. Review the current plan.")
         return plan
 
-    def _get_content_item(self, connection: Any, content_item_id: str) -> ContentItemDetail:
-        row = connection.execute("SELECT * FROM content_items WHERE id = ?", (content_item_id,)).fetchone()
+    def _get_content_item(self, connection: Any, content_item_id: str, *, newly_created=False) -> ContentItemDetail:
+        scope = " AND confidentiality='shareable' AND ai_allowed=1" if self.ai_only and not newly_created else ""
+        row = connection.execute("SELECT * FROM content_items WHERE id = ?" + scope, (content_item_id,)).fetchone()
         if row is None:
             raise NotFoundError(f"Content item '{content_item_id}' was not found.")
         source_rows = connection.execute(
@@ -1338,6 +1474,8 @@ class SqlContentRepository:
     def _summary_from_row(row: Any, published_version_id: str | None = None) -> ContentItemSummary:
         return ContentItemSummary(
             published_version_id=published_version_id,
+            access=Access(confidentiality=row["confidentiality"], ai_allowed=bool(row["ai_allowed"]),
+                          publication_allowed=bool(row["publication_allowed"])),
             id=row["id"],
             title=row["title"],
             source_kind=ContentSourceKind(row["source_kind"]),

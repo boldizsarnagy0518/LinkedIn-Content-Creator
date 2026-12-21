@@ -13,9 +13,10 @@ def test_memory_survives_restart_filters_examples_and_exports_every_post(tmp_pat
     path = tmp_path / "memory.db"
     service = ContentWorkflowService(SQLiteContentRepository(path))
     memory = AuthorMemory(background="Python fejlesztő vagyok.", past_posts=[
-        PastPost(title="Tanulás", body="Saját tapasztalat egy projektről.", topics="Python, tanulás"),
+        PastPost(title="Tanulás", body="Saját tapasztalat egy projektről.",
+                 topics="Python, tanulás", use_as_example=True),
         PastPost(title="Régi hang", body="Ezt már nem használnám mintaként.", use_as_example=False),
-        PastPost(title="Munka", body="Egy második saját poszt.", topics="saját projektek"),
+        PastPost(title="Munka", body="Egy második saját poszt.", topics="saját projektek", use_as_example=True),
     ])
     saved = service.update_author_memory(memory, "memory-save-001")
     assert service.update_author_memory(memory, "memory-save-001") == saved
@@ -31,14 +32,21 @@ def test_memory_survives_restart_filters_examples_and_exports_every_post(tmp_pat
     cleared = saved.model_copy(update={"past_posts": []})
     restarted.update_author_memory(cleared, "memory-clear-001")
     assert restarted.get_writing_context(5).past_post_topics == []
+    with pytest.raises(ConflictError):
+        restarted.update_author_memory(memory, "memory-save-001")
+    with restarted.repository._connect() as db:
+        assert all("Tanulás" not in row["response_json"] for row in db.execute(
+            "SELECT response_json FROM idempotency_records"))
 
 
 def test_mcp_reads_saved_profile_and_past_posts_before_drafting(tmp_path):
     async def scenario():
         async with Client(create_mcp_server(tmp_path / "mcp.db"), raise_exceptions=True) as client:
             owner = ContentWorkflowService(SQLiteContentRepository(tmp_path / "mcp.db"))
-            owner.update_author_memory(AuthorMemory(background="Saját szakmai háttér", past_posts=[
-                PastPost(title="Saját poszt", body="Konkrét tapasztalat, rövid mondatok.", topics="tanulás"),
+            owner.update_author_memory(AuthorMemory(
+                background="Saját szakmai háttér", mcp_fields=["background", "examples"], past_posts=[
+                PastPost(title="Saját poszt", body="Konkrét tapasztalat, rövid mondatok.",
+                         topics="tanulás", use_as_example=True),
                 PastPost(title="Private", body="Secret", use_as_example=False),
             ]), "mcp-memory-001")
             result = await client.call_tool("contentops_get_writing_context", {"max_examples": 5})

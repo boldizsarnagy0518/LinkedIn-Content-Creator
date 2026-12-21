@@ -124,8 +124,9 @@ Belépés után egyelőre hagyd üresen a céladatbázist. A tesztötletet csak 
 A `backend` könyvtárból, amíg a felhős munkatér még üres:
 
 ```powershell
-uv run python -m app.transfer --target-env ../deploy/backend.env.local --dry-run
-uv run python -m app.transfer --target-env ../deploy/backend.env.local
+$ellenorzottMasolat = Read-Host "A másolásra kiválasztott SQLite-fájl teljes útvonala"
+uv run python -m app.transfer --source "$ellenorzottMasolat" --target-env ../deploy/backend.env.local --dry-run
+uv run python -m app.transfer --source "$ellenorzottMasolat" --target-env ../deploy/backend.env.local
 ```
 
 Az eszköz mindent megtart (azonosítók, verziók, jóváhagyások, napló), egyetlen tranzakcióban dolgozik, és nem ír olyan adatbázisba, amelyben már van munka. A helyi adatbázist tartsd meg biztonsági másolatnak.

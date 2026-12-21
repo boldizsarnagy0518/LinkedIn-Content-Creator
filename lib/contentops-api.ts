@@ -32,6 +32,10 @@ export async function getAuthorMemory(): Promise<AuthorMemory> {
 export async function saveAuthorMemory(memory: AuthorMemory): Promise<AuthorMemory> {
   return authorMemory(await request("/writing-profile/memory", { ...mutation({ memory }), method: "PUT" }));
 }
+export async function getBackupStatus() {
+  return await request("/writing-profile/backup") as { state: string; date?: string; keep?: number };
+}
+
 const retryKeys = new Map<string, string>();
 
 export class ContentOpsApiError extends Error {
@@ -60,9 +64,62 @@ function workflowMessage(message: string, code: string) {
   return message;
 }
 
-async function request(path: string, init?: RequestInit): Promise<unknown> {
+export function clearPendingWrites(id: string) {
+  const prefix = `/content-items/${encodeURIComponent(id)}/`;
+  for (const key of retryKeys.keys()) if (key.startsWith(prefix)) retryKeys.delete(key);
+}
+
+export async function ownerRequest<T>(path: string, body?: unknown, code?: string, method = "POST"): Promise<T> {
+  const data = await request(path, body === undefined ? undefined : {
+    method, body: JSON.stringify(body), headers: code ? { "X-Owner-Code": code } : {}
+  }, false);
+  return data as T;
+}
+
+// The local owner code lives only in this tab's memory: never storage, a cookie or a URL.
+// It is reused for later owner actions until the page reloads. The API issues a new code
+// on every restart, so a rejected code is forgotten and the form asks again.
+let rememberedOwnerCode = "";
+const ownerCodeListeners = new Set<() => void>();
+
+function setOwnerCode(code: string) {
+  if (code === rememberedOwnerCode) return;
+  rememberedOwnerCode = code;
+  ownerCodeListeners.forEach((listener) => listener());
+}
+
+export function subscribeOwnerCode(listener: () => void) {
+  ownerCodeListeners.add(listener);
+  return () => { ownerCodeListeners.delete(listener); };
+}
+
+export function ownerCodeRemembered() {
+  return Boolean(rememberedOwnerCode);
+}
+
+export function forgetOwnerCode() {
+  setOwnerCode("");
+}
+
+async function withOwnerCode<T>(supplied: string | undefined, send: (code: string) => Promise<T>): Promise<T> {
+  const code = supplied?.trim() || rememberedOwnerCode;
+  try {
+    const result = await send(code);
+    if (code) setOwnerCode(code);
+    return result;
+  } catch (error) {
+    if (error instanceof ContentOpsApiError && error.code === "owner_code") forgetOwnerCode();
+    throw error;
+  }
+}
+
+export async function ownerAction<T>(path: string, body: unknown, code?: string): Promise<T> {
+  return withOwnerCode(code, (owner) => ownerRequest<T>(path, body, owner));
+}
+
+async function request(path: string, init?: RequestInit, retryable = true): Promise<unknown> {
   let retryIdentity: string | null = null;
-  if (init?.body && typeof init.body === "string" && init.method !== "GET") {
+  if (retryable && init?.body && typeof init.body === "string" && init.method !== "GET") {
     const body = JSON.parse(init.body) as Record<string, unknown>;
     const suppliedKey = typeof body.idempotency_key === "string" ? body.idempotency_key : crypto.randomUUID();
     delete body.idempotency_key;
@@ -101,9 +158,12 @@ function mutation(body: Record<string, unknown>, requestKey?: string): RequestIn
   return { method: "POST", body: JSON.stringify({ ...body, idempotency_key: requestKey ?? crypto.randomUUID() }) };
 }
 
-export async function listContentItems(status?: ContentWorkflowStatus): Promise<ContentItemListResponse> {
+export async function listContentItems(status?: ContentWorkflowStatus | "published", q = "", offset = 0): Promise<ContentItemListResponse> {
   const query = new URLSearchParams({ limit: "100" });
-  if (status) query.set("status", status);
+  if (status && status !== "published") query.set("status", status);
+  if (status === "published" || status === "approved") query.set("published", String(status === "published"));
+  if (q.trim()) query.set("q", q.trim());
+  if (offset) query.set("offset", String(offset));
   return normalizeContentItemList(await request(`/content-items?${query}`));
 }
 
@@ -169,16 +229,16 @@ export async function requestChanges(
   );
 }
 
-export async function approveDraft(contentItemId: string, versionId: string, contentHash: string, ownerCode: string) {
-  return normalizeContentItemDetail(
+export async function approveDraft(contentItemId: string, versionId: string, contentHash: string, ownerCode?: string) {
+  return withOwnerCode(ownerCode, async (code) => normalizeContentItemDetail(
     await request(
       `/content-items/${encodeURIComponent(contentItemId)}/approval`,
       {
         ...mutation({ version_id: versionId, expected_content_hash: contentHash, human_confirmed: true }),
-        headers: ownerCode ? { "X-Owner-Code": ownerCode } : {}
+        headers: code ? { "X-Owner-Code": code } : {}
       }
     )
-  );
+  ));
 }
 
 export async function revokeApproval(contentItemId: string) {

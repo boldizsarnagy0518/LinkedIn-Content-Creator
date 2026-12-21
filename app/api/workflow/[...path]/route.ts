@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const PYTHON_BACKEND_URL = process.env.PYTHON_BACKEND_URL ?? "http://127.0.0.1:8000";
 const CONTENTOPS_TIMEOUT_MS = 10_000;
-const ALLOWED_ROOTS = new Set(["content-items", "writing-profile"]);
+const ALLOWED_ROOTS = new Set(["content-items", "writing-profile", "knowledge"]);
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -36,7 +36,11 @@ async function forward(request: Request, context: RouteContext) {
       );
     }
     const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
-    const ownerCode = !session && path.at(-1) === "approval" ? request.headers.get("X-Owner-Code") : null;
+    const ownerAction = path.length === 3 && (
+      (path[0] === "content-items" && path[2] === "approval") ||
+      (["content-items", "knowledge"].includes(path[0]) && ["access", "erase"].includes(path[2]))
+    );
+    const ownerCode = !session && ownerAction ? request.headers.get("X-Owner-Code") : null;
     const backendResponse = await fetch(`${PYTHON_BACKEND_URL}/${encodedPath}${query}`, {
       method: request.method,
       headers: {
@@ -51,7 +55,7 @@ async function forward(request: Request, context: RouteContext) {
     });
     const data: unknown = await backendResponse.json().catch(() => null);
     if (!backendResponse.ok) {
-      const error = backendResponse.status === 403 && path.at(-1) === "approval" && !session
+      const error = backendResponse.status === 403 && ownerAction && !session
         ? { error: "Hibás jóváhagyási kód. Nyomd meg a K billentyűt az indítóablakban, vagy ellenőrizd a kódot az API termináljában.", code: "owner_code", requestId }
         : normalizeContentOpsError(data, requestId);
       return NextResponse.json(error, {
@@ -61,7 +65,7 @@ async function forward(request: Request, context: RouteContext) {
     }
     return NextResponse.json(data, {
       status: backendResponse.status,
-      headers: { "X-Request-ID": backendResponse.headers.get("X-Request-ID") ?? requestId }
+      headers: { "Cache-Control": "private, no-store", "X-Request-ID": backendResponse.headers.get("X-Request-ID") ?? requestId }
     });
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");

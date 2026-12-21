@@ -7,7 +7,8 @@ import * as api from "@/lib/contentops-api";
 import { DraftEditor } from "@/app/_components/draft-editor";
 import { CaptureDialog } from "@/app/_components/capture-dialog";
 import { WorkflowInspector } from "@/app/_components/workflow-inspector";
-import { isWorkingCopy, readLocal, workspaceKey } from "@/lib/workspace-drafts";
+import { copies } from "@/app/_hooks/use-working-copies";
+import { isWorkingCopy, workspaceKey } from "@/lib/workspace-drafts";
 import { item } from "./fixtures";
 
 beforeEach(() => {
@@ -22,6 +23,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  api.forgetOwnerCode();
 });
 
 function editorProps(detail = item("idea-1", ["Eredeti szöveg"])) {
@@ -46,7 +49,7 @@ describe("Working copies and review", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mentés · v1" }));
     await waitFor(() => expect(props.onSaveVersion).toHaveBeenCalledWith("Saját első szöveg", "", "source"));
     // A failed save must preserve the recovery copy.
-    expect(readLocal(workspaceKey("test-owner", "draft:idea-1"), isWorkingCopy)?.body).toBe("Saját első szöveg");
+    expect(copies(workspaceKey("test-owner", "draft:idea-1"), isWorkingCopy)[0]?.value.body).toBe("Saját első szöveg");
   });
 
   it("preserves local edits across history navigation and incoming MCP versions", () => {
@@ -152,6 +155,21 @@ describe("Publication", () => {
     fireEvent.change(screen.getByLabelText("Jóváhagyási kód"), { target: { value: "abc123" } });
     fireEvent.click(button);
     expect(props.onApprove).toHaveBeenCalledWith("abc123");
+    expect(button.disabled).toBe(true);
+  });
+
+  it("approves with the code this tab already used and asks again once forgotten", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({})));
+    await api.ownerAction("/knowledge/note/access", {}, "abc123");
+    const props = inspectorProps();
+    render(<WorkflowInspector {...props} local />);
+    expect(screen.queryByLabelText("Jóváhagyási kód")).toBeNull();
+    const button = screen.getByRole("button", { name: "v1 jóváhagyása" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(props.onApprove).toHaveBeenCalledWith("");
+    fireEvent.click(screen.getByRole("button", { name: "Elfelejtés" }));
+    await screen.findByLabelText("Jóváhagyási kód");
     expect(button.disabled).toBe(true);
   });
 
@@ -347,7 +365,7 @@ describe("Editorial navigation", () => {
     const saved = item("post", ["Első", "Második"]);
     props.onSaveVersion.mockResolvedValue(saved);
     fireEvent.keyDown(input, { key: "s", ctrlKey: true });
-    await waitFor(() => expect(localStorage.getItem(workspaceKey("test-owner", "draft:post"))).toBeNull());
+    await waitFor(() => expect(copies(workspaceKey("test-owner", "draft:post"), isWorkingCopy)).toHaveLength(0));
     expect(props.onSaveVersion).toHaveBeenCalledWith("Második", "", "post-v1");
     view.rerender(<DraftEditor {...props} detail={saved} />);
     expect(document.activeElement).toBe(screen.getByLabelText("Poszt szövege"));

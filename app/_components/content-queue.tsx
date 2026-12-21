@@ -1,12 +1,13 @@
 "use client";
 
-import { Archive, ChevronDown, Inbox, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { Archive, BookOpen, ChevronDown, Inbox, Moon, Plus, Search, Settings2, Sun } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Mark } from "./wordmark";
 import { PublicationMarker, StatusMarker } from "./status-marker";
 import type { QueueFilter } from "@/app/_hooks/use-contentops-workspace";
 import type { ContentItemSummary } from "@/types/content";
-import { isWorkingCopy, readLocal, workspaceKey } from "@/lib/workspace-drafts";
+import { draftKeys } from "../_hooks/use-working-copies";
+import { workspaceKey } from "@/lib/workspace-drafts";
 import styles from "@/app/workspace.module.css";
 
 type Props = {
@@ -14,12 +15,17 @@ type Props = {
   items: ContentItemSummary[];
   selectedId: string | null;
   filter: QueueFilter;
+  query: string;
+  offset: number;
+  hasMore: boolean;
+  onSearch: (q: string, start?: number, immediate?: boolean) => void;
   loading: boolean;
   dirty: boolean;
   onFilterChange: (filter: QueueFilter) => void;
   onSelect: (id: string) => void;
   onCapture: () => void;
   onSettings: () => void;
+  onNotebook?: () => void;
 };
 
 const filters = {
@@ -32,7 +38,6 @@ const filters = {
   archived: "Archívum"
 };
 const date = new Intl.DateTimeFormat("hu", { month: "short", day: "numeric" });
-const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 function toggleTheme() {
   const page = document.documentElement;
@@ -46,24 +51,21 @@ function toggleTheme() {
 }
 
 export function ContentQueue(props: Props) {
-  const [query, setQuery] = useState("");
-  const [published, setPublished] = useState(false);
+  const { query, onSearch: setQuery, filter: currentFilter, items: visible } = props;
+  const localDrafts = draftKeys(props.account);
   const list = useRef<HTMLDivElement>(null);
-  const currentFilter = published && props.filter === "approved" ? "published" : props.filter;
-  const visible = useMemo(() => {
-    const needle = normalize(query.trim());
-    return props.items.filter((item) => {
-      if (
-        currentFilter !== "active" &&
-        (currentFilter === "published"
-          ? !item.publishedVersionId
-          : item.status !== currentFilter ||
-            (currentFilter === "approved" && item.publishedVersionId === item.currentVersionId))
-      )
-        return false;
-      return !needle || normalize(item.title).includes(needle);
-    });
-  }, [props.items, currentFilter, query]);
+  const pending = useRef<"select" | "focus" | null>(null);
+  useEffect(() => {
+    if (props.loading || !pending.current) return;
+    const target = pending.current;
+    pending.current = null;
+    if (document.activeElement?.id !== "find-post" || !visible.length) return;
+    if (target === "select") props.onSelect(visible[0].id);
+    else list.current?.querySelector("button")?.focus();
+  }, [props, visible]);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [props.offset, currentFilter, query]);
 
   return (
     <aside className={styles.queue} aria-label="Bejegyzések">
@@ -80,18 +82,27 @@ export function ContentQueue(props: Props) {
         >
           <Plus size={18} /> Új ötlet <kbd aria-hidden="true" />
         </button>
+        <button className={styles.textButton} onClick={props.onNotebook}>
+          <BookOpen size={17} /> Tudástár
+        </button>
         <label className={styles.searchField}>
           <Search size={16} />
-          <span className={styles.srOnly}>Keresés a címekben</span>
+          <span className={styles.srOnly}>Keresés a bejegyzésekben</span>
           <input
             id="find-post"
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            maxLength={160}
+            onChange={(e) => { pending.current = null; setQuery(e.target.value); }}
             aria-keyshortcuts="Control+k Meta+k"
-            placeholder="Keresés a címekben"
+            placeholder="Keresés a bejegyzésekben"
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
+              if (props.loading && (e.key === "Enter" || e.key === "ArrowDown")) {
+                e.preventDefault();
+                pending.current = e.key === "Enter" ? "select" : "focus";
+                return;
+              }
               if (e.key === "Enter" && visible.length) props.onSelect(visible[0].id);
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -99,7 +110,7 @@ export function ContentQueue(props: Props) {
               }
             }}
           />
-          {!query && <kbd>Ctrl K</kbd>}
+          {!query && <kbd aria-hidden="true">Ctrl K</kbd>}
         </label>
         <label className={styles.filter}>
           <span className={styles.srOnly}>Szűrés állapot szerint</span>
@@ -107,8 +118,7 @@ export function ContentQueue(props: Props) {
             value={currentFilter}
             onChange={(e) => {
               const value = e.target.value as keyof typeof filters;
-              setPublished(value === "published");
-              props.onFilterChange(value === "published" ? "approved" : value);
+              props.onFilterChange(value);
             }}
           >
             {Object.entries(filters).map(([v, label]) => (
@@ -118,7 +128,7 @@ export function ContentQueue(props: Props) {
             ))}
           </select>
           <ChevronDown size={15} />
-          <span>{props.items.length === 100 ? "100 legutóbbi" : visible.length}</span>
+          <span>{props.loading ? "…" : visible.length && (props.offset || props.hasMore) ? `${props.offset + 1}–${props.offset + visible.length}` : visible.length}</span>
         </label>
       </div>
       <div
@@ -141,7 +151,7 @@ export function ContentQueue(props: Props) {
             ) : (
               <>
                 {props.filter === "archived" ? <Archive size={23} /> : <Inbox size={23} />}
-                <p>{query ? "Nincs ilyen cím." : "Itt még nincs bejegyzés."}</p>
+                <p>{query ? "Nincs találat." : "Itt még nincs bejegyzés."}</p>
                 {query && (
                   <button className={styles.textButton} onClick={() => setQuery("")}>
                     Keresés törlése
@@ -155,7 +165,7 @@ export function ContentQueue(props: Props) {
             const active = item.id === props.selectedId;
             const local = active
               ? props.dirty
-              : Boolean(readLocal(workspaceKey(props.account, `draft:${item.id}`), isWorkingCopy));
+              : localDrafts.has(workspaceKey(props.account, `draft:${item.id}`));
             return (
               <button
                 key={item.id}
@@ -185,6 +195,14 @@ export function ContentQueue(props: Props) {
           })
         )}
       </div>
+      {(props.offset > 0 || props.hasMore) && (
+        <div className={styles.pages}>
+          <button className={styles.textButton} disabled={!props.offset || props.loading}
+            onClick={() => setQuery(query, Math.max(0, props.offset - 100), true)}>← Előző</button>
+          <button className={styles.textButton} disabled={!props.hasMore || props.loading}
+            onClick={() => setQuery(query, props.offset + 100, true)}>Következő →</button>
+        </div>
+      )}
       <footer className={styles.queueBottom}>
         <button className={styles.textButton} onClick={props.onSettings}>
           <Settings2 size={17} /> Beállítások

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLocal, workspaceKey, writeLocal } from "@/lib/workspace-drafts";
+import { forgetItem } from "./use-working-copies";
 import * as api from "@/lib/contentops-api";
 import type { ContentItemDetail, ContentItemSummary, ContentWorkflowStatus, WritingProfile } from "@/types/content";
 
-export type QueueFilter = "active" | ContentWorkflowStatus;
+export type QueueFilter = "active" | "published" | ContentWorkflowStatus;
 
 export function useContentOpsWorkspace(account?: string) {
   const resumeKey = account ? workspaceKey(account, "last-open") : null;
@@ -13,6 +14,11 @@ export function useContentOpsWorkspace(account?: string) {
   const [detail, setDetail] = useState<ContentItemDetail | null>(null);
   const [profile, setProfile] = useState<WritingProfile | null>(null);
   const [filter, setFilter] = useState<QueueFilter>("active");
+  const [query, setQuery] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const page = useRef({ q: "", offset: 0 });
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +43,7 @@ export function useContentOpsWorkspace(account?: string) {
 
   useEffect(() => () => {
     revision.current += 1;
+    if (debounce.current) clearTimeout(debounce.current);
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
   }, []);
 
@@ -48,7 +55,7 @@ export function useContentOpsWorkspace(account?: string) {
     try {
       const [nextProfile, result] = await Promise.all([
         api.getWritingProfile(),
-        api.listContentItems(filterRef.current === "active" ? undefined : filterRef.current)
+        api.listContentItems(filterRef.current === "active" ? undefined : filterRef.current, page.current.q, page.current.offset)
       ]);
       // Keep the selected item even when it falls outside a filter or the latest 100 rows.
       const last = resumeKey && !selected && filterRef.current === "active"
@@ -58,12 +65,23 @@ export function useContentOpsWorkspace(account?: string) {
       if (requestRevision !== revision.current) return;
       selectedId.current = nextId;
       setItems(result.items);
+      setHasMore(Boolean(result.hasMore));
       setProfile(nextProfile);
       setDetail(nextDetail);
       setConnected(true);
       setError(null);
     } catch (requestError) {
       if (requestRevision !== revision.current) return;
+      if (selected && requestError instanceof Error && "code" in requestError && requestError.code === "content_item_not_found") {
+        selectedId.current = undefined;
+        if (account) forgetItem(account, selected);
+        api.clearPendingWrites(selected);
+        setDetail(null);
+        setItems(items => items.filter(i => i.id !== selected));
+        setConnected(true);
+        setError("A bejegyzés már nem érhető el. Frissítsd a listát.");
+        return;
+      }
       setConnected(false);
       if (!quiet) {
         // The global offline banner already offers a retry for an interrupted read.
@@ -73,7 +91,7 @@ export function useContentOpsWorkspace(account?: string) {
     } finally {
       if (requestRevision === revision.current) { reading.current = false; setLoading(false); }
     }
-  }, [resumeKey]);
+  }, [account, resumeKey]);
 
   useEffect(() => {
     void load();
@@ -97,14 +115,28 @@ export function useContentOpsWorkspace(account?: string) {
     await load();
   }, [load]);
 
+  const search = useCallback((q: string, start = 0, immediate = false) => {
+    if (mutationLock.current) return;
+    if (debounce.current) clearTimeout(debounce.current);
+    revision.current += 1;
+    page.current = { q, offset: start };
+    setQuery(q);
+    setOffset(start);
+    setItems([]);
+    setHasMore(false);
+    setLoading(true);
+    setError(null);
+    if (immediate) void load();
+    else debounce.current = setTimeout(() => void load(), 190);
+  }, [load]);
+
   const changeFilter = useCallback((next: QueueFilter) => {
     if (filterRef.current === next || mutationLock.current) return;
     filterRef.current = next;
     // Filtering the list must not replace the manuscript being edited.
     setFilter(next);
-    setLoading(true); setError(null);
-    void load();
-  }, [load]);
+    search(page.current.q, 0, true);
+  }, [search]);
 
   const mutate = useCallback(async (label: string, action: () => Promise<ContentItemDetail>, captured = false) => {
     if (mutationLock.current) return null;
@@ -118,8 +150,15 @@ export function useContentOpsWorkspace(account?: string) {
       selectedId.current = result.id;
       setDetail(result);
       setConnected(true);
-      if (captured) { filterRef.current = "active"; setFilter("active"); }
-      setItems((previous) => [result!, ...previous.filter((item) => item.id !== result!.id)]);
+      if (captured) {
+        filterRef.current = "active";
+        setFilter("active");
+        page.current = { q: "", offset: 0 };
+        setQuery("");
+        setOffset(0);
+      }
+      if (!page.current.q && !page.current.offset && filterRef.current === "active")
+        setItems((previous) => [result!, ...previous.filter((item) => item.id !== result!.id)].slice(0, 100));
       showNotice(label);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "A művelet nem sikerült.");
@@ -158,6 +197,6 @@ export function useContentOpsWorkspace(account?: string) {
     return load();
   }, [load]);
 
-  return { items, detail, profile, filter, loading, busy, error, notice, connected,
+  return { items, detail, profile, filter, query, offset, hasMore, search, loading, busy, error, notice, connected,
     setFilter: changeFilter, selectItem, refresh, mutate, captureIdea, captureResearch, saveProfile, showNotice };
 }

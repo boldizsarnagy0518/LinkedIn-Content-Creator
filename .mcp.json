@@ -6,11 +6,11 @@
       "args": [
         "run",
         "--quiet",
+        "--frozen",
         "--directory",
         "${CLAUDE_PROJECT_DIR:-.}/backend",
         "python",
-        "-m",
-        "app.mcp_server",
+        "dev_mcp.py",
         "--transport",
         "stdio"
       ]

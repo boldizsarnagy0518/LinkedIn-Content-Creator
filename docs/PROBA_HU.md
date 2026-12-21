@@ -75,7 +75,7 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
   Nyomj **Ctrl+K**-t és írd be, hogy „penteki”. A nyilakkal és az Enterrel válaszd ki a címet. Próbálj ki egy biztosan nem létező címet, majd töröld a keresést.
 
-  *Elvárt eredmény* — A címkereső ékezet nélkül megtalálja a próbát. A szűrés nem zárja be a megnyitott kéziratot. A keresés a betöltött, legfeljebb 100 találat címére terjed ki.
+  *Elvárt eredmény* — A kereső ékezet nélkül megtalálja a próbát. A szűrés nem zárja be a megnyitott kéziratot. A keresés a teljes mentett gyűjteményre kiterjed, száz találatonként lapozhatsz. A régi verzióban szereplő kifejezést is próbáld ki.
 
 - [ ] **10. Válts munkalistát**
 
@@ -117,7 +117,7 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
 - [ ] **16. Adj hozzá írásmintát**
 
-  A **Profil és korábbi posztok** nézetben írj kitalált hátteret, majd adj hozzá egy címet, témákat és mintaszöveget. Kapcsold ki a **Használja írásmintaként** jelölőt. Kattints a **Profil és posztok mentése** gombra.
+  A **Profil és korábbi posztok** nézetben írj kitalált hátteret, majd adj hozzá egy címet, témákat és mintaszöveget. Hagyd kikapcsolva a **Használja írásmintaként** jelölőt. Kattints a **Profil és posztok mentése** gombra.
 
   *Elvárt eredmény* — A minta megmarad, de nem szerepel az MCP alapértelmezett írásmintái között. A legfeljebb 50 elemű gyűjteményt és a stílust külön kell menteni. A minták eltávolíthatók.
 
@@ -129,7 +129,7 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
 - [ ] **18. Kérj két megközelítést**
 
-  Kapcsold be az **Előbb két nézőpontot kérek** lehetőséget. Írj hozzá egy mondatot. Kapcsold ki, majd vissza. Válts az MCP-kapcsolat nézetre is, küldés nélkül.
+  Kapcsold be az **Előbb nézőpontokat kérek** lehetőséget és válaszd a kettőt. Írj hozzá egy mondatot. Kapcsold ki, majd vissza. Válts az MCP-kapcsolat nézetre is, küldés nélkül.
 
   *Elvárt eredmény* — A rövid kérés két irányt és nyitómondatokat kér. A két módon belül a teljes és a két nézőpontos kérés külön szerkeszthető, amíg az ablak nyitva van. Bezáráskor a módosítások elvesznek.
 
@@ -267,9 +267,9 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
 - [ ] **40. Próbáld ki valódi telefonon**
 
-  Külön beállítás után, ébren lévő PC mellett nyisd meg a Tailscale privát HTTPS-címét mobilnetről. A saját, 3000-es munkatérben egy valódi, ártalmatlan ötletet ments. Gépen frissítsd a listát.
+  Külön beállítás után, ébren lévő PC mellett nyisd meg a Tailscale privát HTTPS-címét mobilnetről. Először az elkülönített munkatérben egy kitalált ötletet ments. Gépen frissítsd a listát.
 
-  *Elvárt eredmény* — A gépen ugyanaz a mentett ötlet látszik. A telefonon a 127.0.0.1 magát a telefont jelenti. A telefonos útmutató alapból a saját munkateret osztja meg. Csak saját, megbízható eszközökről engedj hozzáférést.
+  *Elvárt eredmény* — A gépen ugyanaz a mentett ötlet látszik. A telefonon a 127.0.0.1 magát a telefont jelenti. A telefonos útmutató először a SetPrism tesztadatbázissal indul. Csak saját, megbízható eszközökről engedj hozzáférést.
 
 - [ ] **41. Ellenőrizd a csatlakoztatott asszisztenst**
 
@@ -288,14 +288,14 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
 ### A hét MCP-eszköz
 
-Az **MCP-kapcsolat** gomb szöveget készít egy előre beállított kliensnek. A webes indító a külön kliens adatbázis-útvonalát nem állítja át. Az első írás előtt ellenőrizd az adatbázisokat az [MCP-útmutató](MCP_IDEA_WORKFLOW.md) és a [próbák](MCP_EVALUATION.md) alapján. A helyi kapcsolathoz használható külön folyamat vagy helyi HTTP-szerver. A távoli kapcsolat külön beállítást igényel.
+Az **MCP-kapcsolat** gomb szöveget készít egy előre beállított kliensnek. A webes indító a külön kliens adatbázis-útvonalát nem állítja át. Az első írás előtt ellenőrizd az adatbázisokat az [MCP-útmutató](MCP_HU.md) és a [próbák](MCP_EVALUATION.md) alapján. A helyi kapcsolathoz használható külön folyamat vagy helyi HTTP-szerver. A távoli kapcsolat külön beállítást igényel.
 
 | Eszköz | Feladat |
 | --- | --- |
 | `contentops_capture_idea` | Ötlet mentése |
 | `contentops_capture_research` | Kutatás mentése vagy forrás csatolása |
 | `contentops_list_content_items` | Bejegyzések listázása |
-| `contentops_get_content_item` | Bejegyzés és előzmények olvasása |
+| `contentops_get_content_item` | Eredeti ötlet, legújabb szöveg és választható források, visszajelzések olvasása |
 | `contentops_get_writing_context` | Írási profil, háttér és engedélyezett minták lekérése |
 | `contentops_save_draft_version` | Új változat mentése a beolvasott verzió alapján |
 | `contentops_request_changes` | Javítás kérése |
@@ -305,6 +305,6 @@ Az **MCP-kapcsolat** gomb szöveget készít egy előre beállított kliensnek. 
 1. **Az első saját poszt** — Készíts mentést a már használt munkatérről. Adj meg egy célközönséget és 3–5 saját, megosztható írásmintát. Válassz egy valós mérnöki döntést. Mi volt a gond, mit próbáltál, mit mértél, mit csinálnál most másként?
 2. **Az első hét** — Próbáld ki ugyanazt a rövid, megosztható kérést a ChatGPT-vel és a Claude-dal. Hasonlítsd össze a szükséges javításokat, a ráfordított időt és a hangnemet. Ellenőrizd az adatokat, a végleges változatot te hagyd jóvá.
 3. **Négy hét használat** — Heti 1–2 saját poszt után 24 órával és 7 nappal rögzíts mérést. Jegyezd fel, mennyi idő volt a szerkesztés, érkezett-e szakmai kérdés, hasznos beszélgetés vagy ügyfélmegkeresés. Hetente készíts ellenőrzött mentést.
-4. **A következő fejlesztés** — Azt fejleszd, ami többször akadályozott. Gyakori másolásnál próbálj ki egy MCP-klienst. Ha útközben maradnak ki ötletek, teszteld a privát telefonos elérést. Ha a 100 tételes lista kevés, jöhet a lapozás és a teljes szövegű keresés. A folyamatosan elérhető tárhely akkor indokolt, ha az alvó gép miatt rendszeresen kiesik a munka.
+4. **A következő fejlesztés** — Azt fejleszd, ami többször akadályozott. Gyakori másolásnál próbálj ki egy MCP-klienst. Ha útközben maradnak ki ötletek, teszteld a privát telefonos elérést. Száz tétel felett próbáld ki a lapozást és a teljes szövegű keresést. A folyamatosan elérhető tárhely akkor indokolt, ha az alvó gép miatt rendszeresen kiesik a munka.
 
 [Használati útmutató](HASZNALATI_UTMUTATO.md) · [Indítás és hibaelhárítás](INDITAS.md) · [Mentés és visszaállítás](RECOVERY.md)

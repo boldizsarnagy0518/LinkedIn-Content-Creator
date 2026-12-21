@@ -7,6 +7,7 @@ from app.content.repository import ConflictError, SqlContentRepository
 # Parents before children, so foreign keys hold at every insert.
 TRANSFER_TABLES = (
     "content_items",
+    "knowledge_records",
     "draft_versions",
     "source_references",
     "review_feedback",

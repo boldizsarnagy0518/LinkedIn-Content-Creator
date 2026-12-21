@@ -1,8 +1,8 @@
 """Copy the local ContentOps workspace (SQLite) into the production database once.
 
 Run from backend/ after the Supabase storage schema exists:
-  uv run python -m app.transfer --target-env ../deploy/backend.env.local --dry-run
-  uv run python -m app.transfer --target-env ../deploy/backend.env.local
+  uv run python -m app.transfer --source PATH_TO_COPY.db --target-env ../deploy/backend.env.local --dry-run
+  uv run python -m app.transfer --source PATH_TO_COPY.db --target-env ../deploy/backend.env.local
 
 The connection string is read from the env file and never printed.
 """
@@ -12,14 +12,13 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-from app.config import DEFAULT_CONTENTOPS_DB_PATH
 from app.content.repository import ConflictError, PostgresContentRepository, SQLiteContentRepository
 from app.content.transfer import count_rows, transfer_workspace
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", type=Path, default=DEFAULT_CONTENTOPS_DB_PATH, help="Local SQLite database.")
+    parser.add_argument("--source", type=Path, required=True, help="Local SQLite database.")
     parser.add_argument("--target-env", type=Path, required=True, help="Env file with CONTENTOPS_DATABASE_URL.")
     parser.add_argument("--dry-run", action="store_true", help="Only count the rows that would be copied.")
     args = parser.parse_args()
