@@ -10,7 +10,8 @@ import {
   SlidersHorizontal
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { getContentItem } from "@/lib/contentops-api";
+import { forgetOwnerCode, getContentItem } from "@/lib/contentops-api";
+import { useOwnerCodeRemembered } from "@/app/_hooks/use-owner-code";
 import { PublicationMarker } from "@/app/_components/status-marker";
 import type { ContentItemDetail, WritingProfile } from "@/types/content";
 import styles from "@/app/workspace.module.css";
@@ -43,6 +44,7 @@ type Props = {
 
 function eventLabel(value: string) {
   const labels: Record<string, string> = {
+    access_changed: "Hozzáférés módosítva",
     content_archived: "Archiválva",
     content_captured: "Ötlet mentve",
     source_added: "Forrás hozzáadva",
@@ -114,6 +116,9 @@ function ApprovedCopy({ detail, disabled }: { detail: ContentItemDetail; disable
     current.id !== detail.currentVersionId
   )
     return null;
+  if (!detail.access?.publication_allowed) return <p className={styles.handoffNote}>
+    A közzététel tiltva van. A ⋯ menü Hozzáférés pontjában engedélyezheted.
+  </p>;
   async function copyApproved() {
     setMessage("");
     try {
@@ -122,6 +127,7 @@ function ApprovedCopy({ detail, disabled }: { detail: ContentItemDetail; disable
       if (
         !button.current ||
         button.current.disabled ||
+        !fresh.access?.publication_allowed ||
         fresh.status !== "approved" ||
         fresh.currentVersionId !== current?.id ||
         latest?.id !== current?.id ||
@@ -157,6 +163,7 @@ function ApprovedCopy({ detail, disabled }: { detail: ContentItemDetail; disable
 
 function ReviewPanel(props: Props) {
   const [code, setCode] = useState("");
+  const remembered = useOwnerCodeRemembered();
   const [feedback, setFeedback] = useState("");
   const current = props.detail?.versions.at(-1) ?? null;
   const canReview = Boolean(current && props.detail?.status !== "archived" && !props.reviewBlocked);
@@ -199,7 +206,15 @@ function ReviewPanel(props: Props) {
         </div>
       ) : (
         <div className={styles.inspectorForm}>
-          {props.local && canApprove && (
+          {props.local && canApprove && remembered && (
+            <p className={styles.inlineNote}>
+              A jóváhagyási kódot ez a lap megjegyezte.{" "}
+              <button type="button" className={styles.textButton} disabled={props.busy} onClick={forgetOwnerCode}>
+                Elfelejtés
+              </button>
+            </p>
+          )}
+          {props.local && canApprove && !remembered && (
             <label>
               Jóváhagyási kód
               <input
@@ -219,7 +234,7 @@ function ReviewPanel(props: Props) {
           )}
           <button
             className={styles.approveButton}
-            disabled={!canApprove || props.busy || Boolean(props.local && !code.trim())}
+            disabled={!canApprove || props.busy || Boolean(props.local && !remembered && !code.trim())}
             onClick={() => {
               void props.onApprove(code.trim());
               setCode("");
@@ -313,6 +328,7 @@ function PublishPanel(props: Props) {
   const blocked =
     props.busy ||
     props.reviewBlocked ||
+    !detail.access?.publication_allowed ||
     !detail.activeApproval ||
     (plan?.status === "cancelled" && Boolean(plan.externalConfirmationNote));
   const cannotConfirm = blocked || plan?.versionId !== current?.id;
@@ -531,7 +547,8 @@ export function VoicePanel(props: {
 }) {
   const [style, setStyle] = useState(props.profile?.styleInstructions ?? "");
   const [audience, setAudience] = useState(props.profile?.targetAudience ?? "");
-  const [language, setLanguage] = useState(props.profile?.language ?? "hu");
+  const [language, setLanguage] = useState(props.profile?.language ?? "en");
+  const [proposal, setProposal] = useState("");
 
   return (
     <section className={styles.inspectorSection}>
@@ -558,6 +575,19 @@ export function VoicePanel(props: {
             <option value="en">Angol</option>
           </select>
         </label>
+        <details className={styles.disclosure}>
+          <summary>Új stílusjavaslat átnézése</summary>
+          <label>Egy javasolt szabály
+            <textarea rows={3} value={proposal} maxLength={500} disabled={props.busy}
+              onChange={e => setProposal(e.target.value)} />
+          </label>
+          <p className={styles.handoffNote}>Csak visszatérő, saját döntést fogadj el. A hozzáadott sor a profil mentésekor lép életbe.</p>
+          <button type="button" className={styles.secondaryButton} disabled={!proposal.trim() || props.busy}
+            onClick={() => {
+              setStyle([style.trim(), proposal.trim()].filter(Boolean).join("\n"));
+              setProposal("");
+            }}>Jóváhagyom és hozzáadom</button>
+        </details>
         <button className={styles.primaryButton} disabled={!style.trim() || props.busy}>
           <SlidersHorizontal size={16} /> Profil mentése
         </button>

@@ -1,10 +1,12 @@
 "use client";
 
 import { BookOpen, Lightbulb, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/app/_components/modal";
-import { isCaptureNote, readLocal, writeLocal, workspaceKey, type CaptureNote } from "@/lib/workspace-drafts";
+import { isCaptureNote, workspaceKey, type CaptureNote } from "@/lib/workspace-drafts";
 import type { ContentItemDetail } from "@/types/content";
+import { useWorkingCopies } from "../_hooks/use-working-copies";
+import { Recovery } from "./recovery";
 import styles from "@/app/workspace.module.css";
 
 type Props = {
@@ -34,22 +36,29 @@ export function CaptureDialog({
   onCaptureResearch
 }: Props) {
   const storageKey = workspaceKey(account, "capture");
+  const recovery = useWorkingCopies(storageKey, isCaptureNote);
   const [note, setNote] = useState<CaptureNote>(
     () =>
-      readLocal(storageKey, isCaptureNote) ?? {
+      recovery.initial?.value ?? {
         mode: "idea",
         title: "",
         body: prefill?.slice(0, 6000) ?? "",
         urls: ""
       }
   );
-  const [interrupted] = useState(() => Boolean(readLocal(storageKey, isCaptureNote)));
-  const [stored, setStored] = useState(true);
+  const [interrupted] = useState(() => Boolean(recovery.initial?.value));
+  const { stored } = recovery;
+  useEffect(() => {
+    if (stored || !(note.body || note.title || note.urls)) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [stored, note.body, note.title, note.urls]);
   const submitting = useRef(false);
   function update(patch: Partial<CaptureNote>) {
     const next = { ...note, ...patch, requestKey: crypto.randomUUID() };
     setNote(next);
-    setStored(writeLocal(storageKey, next));
+    recovery.persist(next.body || next.title || next.urls ? next : null);
   }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,7 +67,7 @@ export function CaptureDialog({
     const draftRequested = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "draft";
     const requestKey = note.requestKey ?? crypto.randomUUID();
     setNote({ ...note, requestKey });
-    setStored(writeLocal(storageKey, { ...note, requestKey }));
+    recovery.persist({ ...note, requestKey });
     try {
       const result =
         note.mode === "idea"
@@ -73,7 +82,7 @@ export function CaptureDialog({
               requestKey
             );
       if (result) {
-        writeLocal(storageKey, null);
+        recovery.persist(null);
         onSaved(result, draftRequested);
       }
     } finally {
@@ -123,6 +132,8 @@ export function CaptureDialog({
         </button>
       </div>
       <form className={styles.captureForm} onSubmit={submit}>
+        <Recovery records={recovery.others} remove={recovery.remove} blocked={busy} current={note.body || note.title || note.urls}
+          restore={(value) => { setNote(value); recovery.persist(value); }} />
         {error && (
           <p className={styles.inlineNote} role="alert">
             {error}
@@ -179,7 +190,7 @@ export function CaptureDialog({
             </label>
           </details>
         )}
-        {note.body && (
+        {(note.body || note.title || note.urls) && (
           <p className={styles.storageNote} role="status">
             {stored
               ? "A mentésig csak ezen az eszközön érhető el."

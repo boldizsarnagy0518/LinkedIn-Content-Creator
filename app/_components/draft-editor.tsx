@@ -10,6 +10,7 @@ import {
   Columns2,
   Copy,
   Ellipsis,
+  Eye,
   History,
   Maximize,
   MessageSquareText,
@@ -29,11 +30,15 @@ import {
   type ReactNode,
   useCallback
 } from "react";
+import { StyleReview } from "./style-review";
+import { PostPreview } from "./post-preview";
 import { StatusMarker, PublicationMarker } from "./status-marker";
 import { SidePanel, Sources, Comparison, formatTime } from "./document-tools";
 import type { InspectorTab } from "./workflow-inspector";
-import { isWorkingCopy, readLocal, writeLocal, workspaceKey, type WorkingCopy } from "@/lib/workspace-drafts";
+import { isWorkingCopy, workspaceKey, type WorkingCopy } from "@/lib/workspace-drafts";
 import type { ContentItemDetail } from "@/types/content";
+import { useWorkingCopies } from "../_hooks/use-working-copies";
+import { Recovery } from "./recovery";
 import styles from "@/app/workspace.module.css";
 
 export type ReviewState = { itemId: string; currentVersionId: string | null; canReview: boolean; dirty: boolean };
@@ -47,6 +52,7 @@ type Props = {
   onFocus?: (focus: boolean) => void;
   onRefresh?: () => void;
   onSettings?: () => void;
+  onAccess?: () => void;
   onReuse?: (idea: string) => void;
   renderPanel?: (panel: InspectorTab, open: (panel: InspectorTab) => void) => ReactNode;
   onAddSource?: (item: ContentItemDetail, url: string, note: string) => Promise<ContentItemDetail | null>;
@@ -73,7 +79,7 @@ function listen(change: () => void) {
   return () => media?.removeEventListener("change", change);
 }
 const isWide = () => Boolean(window.matchMedia?.(wide).matches);
-const temporaryCopies = new Map<string, WorkingCopy>();
+
 
 type ReadingPosition = { key: string; top: number; caret: number; body: string };
 
@@ -122,13 +128,16 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
   const current = detail.versions.at(-1) ?? null;
   const currentId = current?.id ?? "source";
   const storageKey = workspaceKey(props.account, `draft:${detail.id}`);
+  const recovery = useWorkingCopies(storageKey, isWorkingCopy);
   const [copy, setCopy] = useState<WorkingCopy>(() => {
-    const recovered = temporaryCopies.get(storageKey) ?? readLocal(storageKey, isWorkingCopy);
+    const recovered = recovery.initial?.value;
     if (recovered && (recovered.body !== (current?.body ?? "") || recovered.summary)) return recovered;
     return { baseVersionId: currentId, body: current?.body ?? "", summary: "" };
   });
-  const [stored, setStored] = useState(() => !temporaryCopies.has(storageKey));
+  const { stored } = recovery;
   const [version, setVersion] = useState(currentId);
+  const [learning, setLearning] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [panel, setPanel] = useState<Panel | null | undefined>();
   const [copyResult, setCopyResult] = useState("");
@@ -143,6 +152,7 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
   const archived = detail.status === "archived";
   const visibleBody = historical ? (selected?.body ?? "") : copy.body;
   const canReview = Boolean(current && !historical && !dirty && !conflict && !comparing && !archived);
+  const canCompareStyle = detail.access?.ai_allowed && canReview && detail.activeApproval?.versionId === currentId && detail.versions.length > 1;
   const canSave =
     !archived &&
     !historical &&
@@ -187,10 +197,7 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
     setCopy(value);
     const original = detail.versions.find((v) => v.id === value.baseVersionId)?.body ?? "";
     const next = value.body === original && !value.summary ? null : value;
-    const ok = writeLocal(storageKey, next);
-    if (!ok && next) temporaryCopies.set(storageKey, next);
-    else temporaryCopies.delete(storageKey);
-    setStored(ok);
+    recovery.persist(next);
     setCopyResult("");
   }
   function discard() {
@@ -212,8 +219,7 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
       exchangePosition(null);
       return;
     }
-    temporaryCopies.delete(storageKey);
-    writeLocal(storageKey, null);
+    recovery.persist(null);
   }
   function toggle(target: Panel) {
     setPanel(activePanel === target ? null : target);
@@ -366,8 +372,16 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
                 <BookOpen size={16} /> Megjelenés
               </button>
             )}
+            {canCompareStyle && (
+              <button onClick={() => setLearning(true)}>
+                <Columns2 size={16} /> Szerkesztési döntések
+              </button>
+            )}
             <button onClick={props.onRefresh} disabled={busy}>
               <RefreshCw size={16} /> Frissítés
+            </button>
+            <button onClick={props.onAccess} disabled={busy}>
+              <Settings2 size={16} /> Hozzáférés és törlés
             </button>
             <button onClick={props.onSettings}>
               <Settings2 size={16} /> Beállítások
@@ -404,6 +418,13 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
               {dirty && current && <span>v{current.versionNumber} alapján</span>}
             </div>
             <h1>{title}</h1>
+            {!historical && !comparing && props.onAccess && (
+              <button className={styles.inlineAccess} onClick={props.onAccess} disabled={busy}>
+                {detail.access?.confidentiality === "shareable"
+                  ? `AI ${detail.access.ai_allowed ? "engedélyezve" : "tiltva"} · Közzététel ${detail.access.publication_allowed ? "engedélyezve" : "tiltva"}`
+                  : "Privát · Hozzáférés"}
+              </button>
+            )}
             {historical && (
               <div className={styles.inlineNote}>
                 Ez a változat csak olvasható.
@@ -427,6 +448,10 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
                 <strong>Kért módosítás</strong>{" "}
                 {detail.feedback.filter((f) => f.versionId === currentId).at(-1)?.message}
               </p>
+            )}
+            {!archived && !historical && !comparing && (
+              <Recovery records={recovery.others} remove={recovery.remove} restore={update}
+                blocked={busy} current={dirty ? visibleBody || copy.summary : ""} />
             )}
             {conflict && !historical && !comparing && (
               <div className={styles.conflictBanner} role="status">
@@ -561,6 +586,11 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
                 {visibleBody.length.toLocaleString("hu")} karakter
               </span>
             )}
+            {visibleBody.trim() && !comparing && (
+              <button className={styles.textButton} onClick={() => setPreview(true)} aria-label="LinkedIn-előnézet" title="LinkedIn-előnézet">
+                <Eye size={16} /><span className={styles.optional}>Előnézet</span>
+              </button>
+            )}
             {compareTo && (
               <button
                 className={styles.textButton}
@@ -584,6 +614,10 @@ function DraftDocument(props: Props & { detail: ContentItemDetail; exchangePosit
           </div>
         </footer>
       </main>
+      {learning && canCompareStyle && <StyleReview item={detail} close={() => setLearning(false)} />}
+      {preview && <PostPreview body={visibleBody} account={props.account}
+        label={!historical && dirty ? "Helyi módosítás" : `v${selected?.versionNumber}`}
+        close={() => setPreview(false)} />}
       {activePanel && (
         <SidePanel
           key={activePanel}

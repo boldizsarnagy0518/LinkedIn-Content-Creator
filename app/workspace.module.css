@@ -1322,3 +1322,155 @@
     margin-bottom: 12px;
   }
 }
+
+.pages {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding: 6px 14px;
+}
+.disclosure {
+  padding-block: 9px;
+  min-width: 0;
+  border-block: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.disclosure summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding-block: 4px;
+  color: var(--accent);
+}
+.disclosure[open] > :not(summary) { margin-top: 9px; }
+.contextText, .snapshot p {
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--soft);
+  max-height: 140px;
+  overflow: auto;
+  margin: 0 0 8px 26px;
+}
+.snapshot p { margin: 5px 0; }
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px 22px 22px;
+}
+.preview .sectionTitle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.postViewport {
+  background: var(--tint);
+  padding: 14px 0;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.post {
+  margin: auto;
+  width: 552px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  padding: 16px;
+  color: var(--ink);
+  font: 14px/1.48 "Segoe UI", Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.post[data-phone="true"] { width: min(358px, 100%); font-size: 15px; }
+.byline { display:flex; gap: 10px; align-items:center; margin-bottom: 12px; }
+.byline > span {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  background:var(--selected);
+  color:var(--accent-strong);
+  font:600 16px var(--serif);
+  flex-shrink:0;
+  border-radius:50%;
+}
+.byline small { display:block; font-size:12px; line-height:1.35; color:var(--soft); }
+.byline svg { vertical-align: middle; }
+.postText { white-space:pre-wrap; }
+.postText[data-expanded="false"] {
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.linkText { color:var(--accent); font-weight:600; }
+.more { display:block; margin-left:auto; color:var(--accent); font-weight:600; padding:6px; }
+@media (max-width:640px) {
+  .preview { padding:14px; gap:10px; }
+  .postViewport { padding:0; }
+  .post { padding:12px; }
+  .disclosure summary { padding-block:7px; }
+  .disclosure .memoryToggle { min-height:40px; }
+}
+@container editor (max-width:640px) {
+  .stats .optional { display:none; }
+  .stats { gap:3px; flex-wrap:wrap; }
+}
+
+.inlineAccess {
+  color: var(--soft);
+  font-size: 12px;
+  min-height: 32px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+.inlineAccess:hover { color: var(--accent); text-decoration: underline; }
+.eraseButton {
+  background: #a52d38;
+  color: #fff;
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.noteEditor, .notes, .noteGrid { display: grid; min-width: 0; gap: 14px; grid-template-columns: minmax(0,1fr); }
+.noteGrid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.noteGrid input { min-width: 0; max-width: 100%; }
+.noteEditor > label > textarea { font-size: 16px; line-height: 1.65; }
+.noteEditor .disclosure summary { overflow-wrap: anywhere; }
+.notes { gap: 0; }
+.notes > button {
+  display: grid;
+  padding: 14px 2px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  gap: 4px;
+}
+.notes > button:hover { color: var(--accent); background: var(--tint); }
+.notes > button strong { font: 600 18px/1.35 var(--serif); color: inherit; }
+.notes span, .importList { font-size: 13px; line-height: 1.5; color: var(--soft); }
+.importList { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
+.importList p { margin: 2px 0 8px; }
+.notebookSearch { position: relative; }
+.notebookSearch svg { position: absolute; left: 12px; top: calc(50% - 8px); color: var(--soft); }
+.workspace .notebookSearch input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 10px 9px 36px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: var(--paper);
+  font-size: 16px;
+  font-weight: 400;
+}
+@media (max-width: 520px) {
+  .noteGrid { grid-template-columns: minmax(0, 1fr); }
+  .inlineAccess { min-height: 36px; margin-bottom: 6px; }
+  .eraseButton { min-height: 44px; }
+}

@@ -1,6 +1,10 @@
 "use client";
 
 import { Download, LogOut, RefreshCw, UserRound, X } from "lucide-react";
+import { AccessDialog } from "./access-dialog";
+import { Notebook } from "./notebook";
+import { forgetItem } from "../_hooks/use-working-copies";
+import { BackupStatus } from "./backup-status";
 import { AuthorMemoryDialog } from "@/app/_components/author-memory";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useEffect } from "react";
@@ -24,6 +28,8 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
   const [captureOpen, setCaptureOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [handoff, setHandoff] = useState<{ item: ContentItemDetail; revision: boolean } | null>(null);
+  const [notebook, setNotebook] = useState<"new" | "list" | null>(null);
+  const [permission, setPermission] = useState<{ item: ContentItemDetail; ai: boolean } | null>(null);
   const [settings, setSettings] = useState(false);
   const [focus, setFocus] = useState(false);
   const [mobileView, setMobileView] = useState<"list" | "document">("document");
@@ -32,6 +38,16 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
     setPrefill("");
     setCaptureOpen(true);
   };
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("note") === "1") {
+      const open = requestAnimationFrame(() => setNotebook("new"));
+      return () => cancelAnimationFrame(open);
+    }
+    if (new URLSearchParams(location.search).get("capture") === "1") {
+      const open = requestAnimationFrame(() => setCaptureOpen(true));
+      return () => cancelAnimationFrame(open);
+    }
+  }, []);
   useEffect(() => {
     function shortcuts(event: KeyboardEvent) {
       if (event.isComposing || document.querySelector("dialog[open]")) return;
@@ -81,7 +97,22 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
   }
   const withDetail = (action: (id: string) => Promise<ContentItemDetail | null>) =>
     workspace.detail ? action(workspace.detail.id) : Promise.resolve(null);
-  const openHandoff = (item: ContentItemDetail, revision = false) => setHandoff({ item, revision });
+  function openHandoff(item: ContentItemDetail, revision = false) {
+    if (!item.access?.ai_allowed) setPermission({ item, ai: true });
+    else setHandoff({ item, revision });
+  }
+
+  useEffect(() => {
+    function removed(e: StorageEvent) {
+      if (e.key !== "contentops:erased" || !e.newValue) return;
+      const id = e.newValue;
+      forgetItem(accountLabel, id);
+      api.clearPendingWrites(id);
+      if (id === workspace.detail?.id) window.location.reload();
+    }
+    window.addEventListener("storage", removed);
+    return () => window.removeEventListener("storage", removed);
+  }, [workspace.detail?.id, accountLabel]);
 
   return (
     <div className={styles.workspace} data-focus={focus && !!workspace.detail} data-mobile-view={mobileView}>
@@ -101,8 +132,13 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
           selectedId={workspace.detail?.id ?? null}
           dirty={Boolean(review?.dirty && review?.itemId === workspace.detail?.id)}
           filter={workspace.filter}
+          onSearch={workspace.search}
+          query={workspace.query}
+          offset={workspace.offset}
+          hasMore={workspace.hasMore}
           loading={workspace.loading}
           onSettings={() => setSettings(true)}
+          onNotebook={() => setNotebook("list")}
           onFilterChange={workspace.setFilter}
           onSelect={(id) => {
             if (busy) return;
@@ -131,6 +167,7 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
           }}
           onRefresh={workspace.refresh}
           onSettings={() => setSettings(true)}
+          onAccess={() => workspace.detail && setPermission({ item: workspace.detail, ai: false })}
           onHandoff={() => {
             if (workspace.detail) openHandoff(workspace.detail, Boolean(current));
           }}
@@ -251,6 +288,7 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
                 <RefreshCw size={16} /> Frissítés
               </button>
             </div>
+            <BackupStatus />
             <VoicePanel
               key={workspace.profile?.updatedAt}
               busy={busy}
@@ -303,6 +341,26 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
           }}
         />
       )}
+      {notebook && <Notebook initial={notebook} local={!authEnabled} close={() => setNotebook(null)} />}
+      {permission && <AccessDialog item={permission.item} local={!authEnabled} shareForAI={permission.ai}
+        close={() => setPermission(null)}
+        saved={async () => {
+          const updated = await api.getContentItem(permission.item.id);
+          setPermission(null);
+          void workspace.refresh();
+          if (permission.ai && updated.access.ai_allowed) openHandoff(updated);
+        }}
+        erased={() => {
+          api.clearPendingWrites(permission.item.id);
+          let cleared = forgetItem(accountLabel, permission.item.id);
+          try {
+            localStorage.setItem("contentops:erased", permission.item.id);
+            localStorage.removeItem("contentops:erased");
+          } catch { cleared = false; }
+          if (!cleared) window.alert("A szerverről törölve. Ellenőrizd a böngésző helyi adatait is.");
+          window.location.replace(location.pathname);
+        }}
+      />}
       {handoff && <HostHandoff {...handoff} profile={workspace.profile} onClose={() => setHandoff(null)} />}
       {memoryOpen && <AuthorMemoryDialog onClose={() => setMemoryOpen(false)} />}
     </div>
