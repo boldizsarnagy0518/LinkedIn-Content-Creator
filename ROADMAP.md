@@ -1,5 +1,22 @@
 # ContentOps development roadmap
 
+## Helyi fejlesztési fázis · személyes munkafolyamat
+
+[Ellenőrzés](docs/ELLENORZES_HU.md) · [SetPrism-próba](docs/SETPRISM_HU.md) · [Kapcsolat](docs/MCP_HU.md) · [Telefon](docs/TELEFON_TAILSCALE_HU.md) · [Helyreállítás](docs/RECOVERY.md)
+
+| Terület | Elkészült helyben | Következő elfogadási feltétel |
+|---|---|---|
+| P0 · Asszisztens | Kifejezett SQLite-célfájl, klienspróba hét MCP-eszközzel, szűrt profil, szerkeszthető kézi kérés | Ugyanazon szintetikus jegyzeten kérj három nézőpontot és egyetlen v1-et saját Codex-fiókból. A Claude-próbát külön végezd. Rögzítsd a hívásokat és az esetleges pontatlanságokat. |
+| P0 · Szerkesztés | Külön helyi másolatok, ütközésvédelem, tárhelyhiba jelzése, verzióhoz kötött jóváhagyás | Próbáld ki két lapon és két eszközön. Másik eszközön csak kifejezetten mentett szöveg várható. |
+| P0 · Telefon | Közvetlen rögzítőcím, privát Serve-beállítás és leállítás | Három mérés mobilneten, egyenként egy rövid gondolat. Ellenőrizd a 15 másodperces célt, a mentést a PC-n és a hozzáférés megtagadását privát hálózat nélkül. |
+| P1 · Szerkesztő | Asztali és mobil előnézet, gyűjteményszintű szövegkeresés, lapozás, GitHub-forrásmunkafolyamat | Ellenőrizd egy ténylegesen nyilvános módosítás és egy forráslink párosítását a saját két csatlakozóddal. |
+| P1 · Adatvédelem | Ellenőrzött napi és frissítés előtti SQLite-másolatok, forgatás, státusz | Új fájlba állíts vissza, ellenőrizd a forrásokat és verziókat. PostgreSQL-hez futtasd a négy integrációs próbát elkülönített tesztpéldányon, mielőtt azon használnád. |
+| P2 · Stílus | Jóváhagyott szövegpárok, külső javaslat, külön elfogadás és mentés | Három valódi poszt után nézd át, mi ismétlődött. Csak a bizonyított mintát fogadd el. |
+
+**Két hét múlva** érdemes összevetni a vázlatonkénti javítás idejét, az átírt nyitásokat, a kitalált állításokat és az elveszett vagy duplán mentett ötleteket. Ha rendszeres gond a félbehagyott szöveg átvitele, külön, lejáró szerveroldali munkapéldányt tervezzünk verzióalappal, párhuzamos írók elkülönítésével és kézi összevezetéssel. Az automatikus mentés sose módosíthasson jóváhagyást. A távoli MCP, felhőtelepítés és fizetős infrastruktúra ezen a fázison kívül marad.
+
+## Previous work · historical 19-hour plan
+
 **Local implementation completed 13 December 2026** · [Original audit](AUDIT.md) · [Verification and screenshots](docs/PILOT.md) · [Getting started](README.md)
 
 The local changes are ready for a single-owner writing trial. The 19-hour estimate defined the scope of this cycle. The larger estimates below remain planning ranges. Publishing, private account checks and hosting remain under the owner's control.

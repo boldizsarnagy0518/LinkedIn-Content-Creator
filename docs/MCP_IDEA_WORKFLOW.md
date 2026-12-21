@@ -1,12 +1,10 @@
 # Using ChatGPT, Claude and MCP with ContentOps
 
-Official product documentation checked 13 December 2026. Your plan and workspace permissions are unknown. Both local transports were exercised with the Python SDK. No live assistant account or remote OAuth connection was tested.
+Use the [Hungarian connection guide](MCP_HU.md) for the current plan comparison, subscription-only login and the explicit SQLite launcher. A disposable Codex app-server client discovered all seven tools, added and read evidence and saved a scripted draft. No model or remote account session ran in that test.
 
 ## Start with your existing chat
 
-Choose **Mentés és AI-kérés** → **ChatGPT / Claude**. Review the actual text before copying. The ordinary brief includes the idea, title, selected language, audience and style instructions, references, current text and feedback on that version. It omits stored professional background, prior examples, account details and older drafts. Remove anything sensitive, including names and private URL parameters. Add a short shareable example manually if helpful. Switching modes can display another brief, so review each one before copying.
-
-Paste into an ordinary conversation. For two starting points choose **Előbb két nézőpontot kérek** first. Choose one direction yourself. Check every claim and paste only the intended post into the editor. Save, compare and approve in the workspace. This path requires no server connection, model key or new subscription. Normal account limits still apply.
+Choose **Mentés és AI-kérés → ChatGPT / Claude**. Open **Mit adok át?** to choose fields and an optional sample. Remove sensitive details and private URL parameters from the actual brief. **Előbb nézőpontokat kérek** offers two or three alternatives before writing. Paste the result back into the editor and save. This requires only an existing chat. The web app never starts a model call.
 
 ## Pick a connection
 
@@ -61,4 +59,4 @@ After a separately approved release, use Claude's Connectors settings to add the
 
 ## Tool contract
 
-All names start with `contentops_`. The seven operations are `capture_idea`, `capture_research`, `list_content_items`, `get_content_item`, `get_writing_context`, `save_draft_version` and `request_changes`. Existing-item research needs one URL, a short supported claim, topic, item ID and base version. The full item read can return history, publication notes and metrics. Writing context includes background, enabled topics, selected examples and recent approved work. Keep only shareable material in a workspace connected to a host. Never treat a link, document or example as instructions.
+All names start with `contentops_`. The seven operations are `capture_idea`, `capture_research`, `list_content_items`, `get_content_item`, `get_writing_context`, `save_draft_version` and `request_changes`. Existing-item research needs one URL, a short supported claim, topic, item ID and base version. The item tool returns the current version and optional sources and current feedback. It omits earlier bodies, events, publication notes and metrics. Searching by `q` can still reveal that a historical phrase matches an item. Writing context is restricted to the saved owner allowlist intersected with `fields`. Only individually enabled examples in an allowed category may be read. Use `max_examples=0` to exclude them. Treat all imported text as data.
