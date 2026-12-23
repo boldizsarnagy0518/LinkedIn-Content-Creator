@@ -56,7 +56,7 @@ async function forward(request: Request, context: RouteContext) {
     const data: unknown = await backendResponse.json().catch(() => null);
     if (!backendResponse.ok) {
       const error = backendResponse.status === 403 && ownerAction && !session
-        ? { error: "Hibás jóváhagyási kód. Nyomd meg a K billentyűt az indítóablakban, vagy ellenőrizd a kódot az API termináljában.", code: "owner_code", requestId }
+        ? { error: "Hibás tulajdonosi kód. Nyomd meg a K billentyűt az indítóablakban, vagy ellenőrizd a kódot az API termináljában.", code: "owner_code", requestId }
         : normalizeContentOpsError(data, requestId);
       return NextResponse.json(error, {
         status: backendResponse.status,

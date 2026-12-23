@@ -66,7 +66,7 @@ export default async function ConsentPage({ searchParams }: {
       <h1>Hozzáférés a műhelyedhez</h1>
       {!details ? <p role="alert">{message}</p> : <>
         <p><strong>{details.client.name}</strong> hozzáférést kér az ötleteidhez, a forrásaidhoz, a szövegeidhez és a hangprofilodhoz.</p>
-        <p>Az asszisztens látja az előzményeket, a szakmai hátteret és az engedélyezett mintákat. Ötletet, kutatást, szövegváltozatot és visszajelzést menthet. Jóváhagyni vagy publikálni nem tud.</p>
+        <p>Az asszisztens olvashatja az AI számára engedélyezett bejegyzéseket, jegyzeteket és forrásokat, valamint a megosztott profilmezőket és mintákat. Ötletet, kutatást, szövegváltozatot és visszajelzést menthet. A megosztásról, törlésről, jóváhagyásról és publikálásról csak te dönthetsz.</p>
         <dl><dt>Bejelentkezett fiók</dt><dd>{details.user.email}</dd><dt>Kért azonosítási jogosultságok</dt><dd>{details.scope || "Nincs külön OIDC-jogosultság"}</dd><dt>Visszatérési cím</dt><dd>{details.redirect_uri}</dd></dl>
         {params.failed && <p role="alert">A döntést nem sikerült rögzíteni. Próbáld újra, vagy indíts új kapcsolatot.</p>}
         <form action={decide} className={styles.form}>

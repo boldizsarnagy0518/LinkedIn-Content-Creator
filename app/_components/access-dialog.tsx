@@ -46,7 +46,7 @@ export function AccessDialog({ item, notebook, local, shareForAI, close, saved, 
       <button className={styles.iconButton} disabled={busy} onClick={close} aria-label="Bezárás"><X size={18}/></button>
     </header>
     <div className={styles.captureForm}>
-      <strong>{item.title}</strong>
+      <strong className={styles.accessTitle}>{item.title}</strong>
       {deleting ? <>
         <p className={styles.warning}>A tétel az összes hozzá tartozó adattal együtt törlődik. A művelet nem vonható vissza.</p>
         <p className={styles.handoffNote}>A korábbi mentések, exportok, más eszközök helyi szövegei és elküldött másolatok megmaradhatnak.
@@ -70,8 +70,8 @@ export function AccessDialog({ item, notebook, local, shareForAI, close, saved, 
           <input type="checkbox" disabled={busy || privateItem} checked={access.publication_allowed}
             onChange={e => setAccess({ ...access, publication_allowed: e.target.checked })}/> Külső poszthoz felhasználható
         </label>
-        <p className={styles.handoffNote}>{privateItem ? "A privát tétel csak neked látható. A megosztható állapotban a két engedély külön választható." :
-          notebook ? "Az AI a jegyzetet és a forrásokat olvashatja. Szövegmódosításkor a jegyzet ismét privát lesz." :
+        <p className={styles.handoffNote}>{privateItem ? "A privát tételt az asszisztens nem látja. A megosztható állapotban a két engedély külön választható." :
+          notebook ? "Az AI a jegyzetet és a forrásokat olvashatja. Szerkesztés után a jegyzet ismét privát lesz." :
           "Az asszisztens olvashatja az ötletet, a forrásokat, az aktuális szöveget és visszajelzéseket, valamint új vázlatot menthet."}
           {" "}A közzététel továbbra is kézi döntés.</p>
       </>}

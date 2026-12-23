@@ -82,13 +82,14 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
     !review.canReview;
 
   async function downloadExport() {
+    if (!window.confirm("A posztok, a profil és a privát ötletek titkosítatlan JSON-fájlba kerülnek. A jegyzeteket a Tudástárban külön mentheted. Folytatod?")) return;
     try {
       const response = await fetch("/api/workflow/content-items/export", { cache: "no-store" });
       if (!response.ok) throw new Error("Export failed");
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `contentops-export-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = `contentops-confidential-export-${new Date().toISOString().slice(0, 10)}.json`;
       anchor.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -282,7 +283,7 @@ export function ContentOpsWorkspace({ accountLabel = "Local workspace", authEnab
                 <UserRound size={16} /> Profil és korábbi posztok
               </button>
               <button className={styles.textButton} onClick={() => void downloadExport()}>
-                <Download size={16} /> Exportálás
+                <Download size={16} /> Posztok és profil mentése
               </button>
               <button className={styles.textButton} disabled={busy} onClick={() => void workspace.refresh()}>
                 <RefreshCw size={16} /> Frissítés
