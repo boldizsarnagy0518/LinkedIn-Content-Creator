@@ -1,6 +1,6 @@
 # Local pilot report
 
-**13 December 2026 · Single owner · [Start the app](../README.md) · [Roadmap](../ROADMAP.md)**
+**13 December 2026 · Single owner · [Start the app](../README.md)**
 
 **Ready for a private desktop writing trial.** A complete manual loop works with the computer awake. Connecting a real assistant, judging writing quality and testing a physical phone are outstanding. Keep this release private. There was no deployment, live post, external account connection, paid activation or change to the owner's database.
 
@@ -51,7 +51,7 @@ The initial check in each area informed subsequent fixes. The stdio test needed 
 - The [client guide](MCP_IDEA_WORKFLOW.md) distinguishes documented capabilities from verification. No paid or live account was exercised. The ordinary chat path is the lowest-friction way to start. Try one client at a time with the synthetic [acceptance cases](MCP_EVALUATION.md).
 - Phone capture requires an awake PC and private connectivity. A responsive browser viewport does not establish a working Tailscale policy or offline access. Test a real phone over mobile data before relying on it.
 - Search still covers the latest 100 matching rows. Approval examples may influence later writing. Keep client material out, curate memory and check factual claims yourself. The app does not verify references, import LinkedIn results or schedule posts on your behalf.
-- Hosted release requires a fresh PostgreSQL and container run, verified deployment permissions, real OAuth denial and renewal tests, restore and rollback. Existing CI evidence in [the audit](../AUDIT.md) predates these changes.
+- Hosted release requires a fresh PostgreSQL and container run, verified deployment permissions, real OAuth denial and renewal tests, restore and rollback. Existing CI evidence ([run 43650069069](https://github.com/boldizsarnagy0518/LinkedIn-Content-Creator/actions/runs/43650069069) on `bcfa643`) predates these changes.
 - No recurring backup was configured. Use the [recovery procedure](RECOVERY.md) with protected storage. Existing browser working copies remain tied to their browser origin and account label.
 
 ## Four-week decision

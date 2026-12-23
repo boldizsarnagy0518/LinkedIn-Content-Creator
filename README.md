@@ -96,6 +96,15 @@ The server persists the source note, immutable draft versions, feedback, decisio
 
 Development and project MCP use `backend/.workspaces/development.db`. Personal mode defaults to `backend/.data/contentops.db`. Browser working copies live on each device under the current origin, including after sign-out. Use a trusted browser and a consistent hostname. JSON export is useful for reading your work. Use the complete [SQLite copy](docs/RECOVERY.md) for recovery.
 
+## Known limits
+
+- **Local trust.** Only approval, access changes and permanent deletion ask for the owner code. Anyone who can reach the local web app can read, edit and export everything else.
+- **Sources.** Links are stored but never opened. Nothing checks that a source supports a claim.
+- **Recovery.** Automatic copies sit beside the database on the same disk. JSON exports cannot be restored.
+- **Phone and assistants.** Phone capture needs the PC awake and has no offline queue. No test on a physical phone or with a real assistant account is recorded.
+- **Stored history.** Retry records keep full copies of saved text until the item is deleted. The activity log does not show whether the web app or an assistant made a change.
+- **Profile and CI.** The last writing-style save wins, without a conflict warning. CI runs no browser test and builds the Docker image without starting it.
+
 ## Verification and release
 
 ```powershell
@@ -104,6 +113,6 @@ uv run --frozen --directory backend ruff check app tests dev_mcp.py local_mcp.py
 uv run --frozen --directory backend pytest -ra
 ```
 
-Use only a dedicated disposable PostgreSQL test database for `CONTENTOPS_TEST_DATABASE_URL`. Four integration tests skip without it. The [GitHub Actions workflow](.github/workflows/check.yml) runs web checks and backend tests with disposable PostgreSQL 17 on pushes and pull requests. It builds a Docker image without publishing or deploying it. See [the implementation report](docs/PHASE_0_1_HU.md), [host acceptance cases](docs/MCP_EVALUATION.md), [original audit](AUDIT.md) and [roadmap](ROADMAP.md).
+Use only a dedicated disposable PostgreSQL test database for `CONTENTOPS_TEST_DATABASE_URL`. Four integration tests skip without it. The [GitHub Actions workflow](.github/workflows/check.yml) runs web checks and backend tests with disposable PostgreSQL 17 on pushes and pull requests. It builds a Docker image without publishing or deploying it. See [the implementation report](docs/PHASE_0_1_HU.md) and [host acceptance cases](docs/MCP_EVALUATION.md).
 
 The optional hosted route requires separate authorization, a private database schema, TLS, Supabase owner and OAuth configuration, live denial and refresh tests, and restore and rollback checks. [Deployment notes](docs/DEPLOYMENT_HU.md) describe that path. No hosted release is claimed.

@@ -4,7 +4,7 @@
 
 ## Műszaki döntések
 
-A megállapítások alapja a helyi megvalósítás, a korábbi [projektértékelés](../AUDIT.md) és az elkülönített, szintetikus próba. A cél a szerző saját anyagainak megőrzése és visszakeresése, tételenként szabályozott asszisztensi hozzáféréssel.
+A megállapítások alapja a helyi megvalósítás, a korábbi projektértékelés és az elkülönített, szintetikus próba. A cél a szerző saját anyagainak megőrzése és visszakeresése, tételenként szabályozott asszisztensi hozzáféréssel.
 
 | Terület | Saját megállapítás és döntés |
 |---|---|

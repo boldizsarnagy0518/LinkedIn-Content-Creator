@@ -2,7 +2,7 @@
 
 Korábbi ellenőrzés. A jelenlegi engedélyek, kilenc MCP-eszköz és vizsgálatok a [0–1. fázis jelentésében](PHASE_0_1_HU.md) szerepelnek.
 
-A kiindulópont a meglévő magyar szerkesztő, a hét MCP-eszköz, az SQLite-másoló, az [audit](../AUDIT.md), az [előző próba](PILOT.md) és az akkori tesztkészlet volt. A verziók, források, visszajelzések, jóváhagyás, tervezés, ütemezés visszaigazolása és a kézi publikálási folyamat továbbra is ugyanabban a munkatérben érhető el. Az új változat helyi ellenőrzésre készült, a saját adatbázist a próba nem használta.
+A kiindulópont a meglévő magyar szerkesztő, a hét MCP-eszköz, az SQLite-másoló, az akkori projektértékelés, az [előző próba](PILOT.md) és az akkori tesztkészlet volt. A verziók, források, visszajelzések, jóváhagyás, tervezés, ütemezés visszaigazolása és a kézi publikálási folyamat továbbra is ugyanabban a munkatérben érhető el. Az új változat helyi ellenőrzésre készült, a saját adatbázist a próba nem használta.
 
 ## Mi változott?
 
