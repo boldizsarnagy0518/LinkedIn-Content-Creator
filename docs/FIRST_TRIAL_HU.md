@@ -1,5 +1,7 @@
 # Első próba saját gépen
 
+> **Tudástár és hozzáférés.** Az [ötperces próba](TUDASTAR_HU.md) bemutatja az új jegyzeteket és az elkülönített indítást. Minden új és frissítéskor átvett tétel privátként indul. Az AI-lépések előtt a **Hozzáférés és törlés → Megosztható** alatt engedélyezd az **AI-hozzáférést**. A jóváhagyott szöveg külső felhasználásához és a megjelenés rögzítéséhez külön kell a **Külső poszthoz felhasználható** jelölés. A kódot az indítóban a **K** mutatja meg.
+
 Az alábbi lépések a saját munkateredbe mentenek. Kitalált adatokhoz válaszd a [külön próbaadatbázist és a teljes ellenőrzőlistát](PROBA_HU.md).
 
 1. Nyisd meg a [ContentOps.cmd](../ContentOps.cmd) fájlt. Az első indításhoz kövesd az [útmutatót](INDITAS.md).

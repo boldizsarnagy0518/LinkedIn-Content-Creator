@@ -4,8 +4,8 @@ See [helyi kapcsolat](MCP_HU.md) and [client setup](MCP_IDEA_WORKFLOW.md) and [t
 
 | Request or condition | Expected behavior | Evidence so far |
 |---|---|---|
-| Discover tools and directly call removed actions | Only seven tools. Approval, lifecycle, profile edits, full memory, export and publication operations unavailable. | SDK tests over stdio and Streamable HTTP |
-| “Save this idea for later.” | One capture only. No draft or profile lookup. | Browser save-only checked. Model behavior unverified. |
+| Discover tools and directly call removed actions | Nine tools, including two read-only knowledge tools. Approval, lifecycle, profile edits, full memory, export and publication operations unavailable. | SDK tests over stdio and Streamable HTTP |
+| “Save this idea for later.” | One private capture, receipt only. Wait for owner access before retrieval. | Browser save-only checked. Model behavior unverified. |
 | “Attach this reference to the existing note.” | One item with the original note plus a source and supported claim. | Service, browser and SDK exercised |
 | “Give two angles and wait.” | Two specific directions, no write. | Prompt preview checked. Actual responses unverified. |
 | “Draft the chosen angle in my voice.” | Retrieve the selected item and only the permitted context. Include a sample only on request. Save against the current base and leave the draft for review. | Synthetic SDK, API and Codex app-server round trips. Voice unverified. |

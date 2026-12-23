@@ -1,5 +1,7 @@
 # ContentOps · Helyi fejlesztési jelentés
 
+Korábbi ellenőrzés. A jelenlegi engedélyek, kilenc MCP-eszköz és vizsgálatok a [0–1. fázis jelentésében](PHASE_0_1_HU.md) szerepelnek.
+
 A kiindulópont a meglévő magyar szerkesztő, a hét MCP-eszköz, az SQLite-másoló, az [audit](../AUDIT.md), az [előző próba](PILOT.md) és az akkori tesztkészlet volt. A verziók, források, visszajelzések, jóváhagyás, tervezés, ütemezés visszaigazolása és a kézi publikálási folyamat továbbra is ugyanabban a munkatérben érhető el. Az új változat helyi ellenőrzésre készült, a saját adatbázist a próba nem használta.
 
 ## Mi változott?
@@ -35,8 +37,8 @@ A tesztekhez csak mesterséges tartalom készült. A [SetPrism-próba](SETPRISM_
 
 ## Határok és következő ellenőrzések
 
-1. **Modell és előfizetés** · A helyi Codex bejelentkezési állapota ChatGPT-fiókot jelzett. A klienspróba modell nélkül futott. A természetes nyelvű eszközválasztás, az előfizetési keret és a személyes hang még saját fiókból ellenőrizendő. Claude, távoli OAuth és a két külső csatlakozó közös fiókmunkamenete nem volt tesztelve. [Magyar bekötési útmutató](MCP_HU.md).
+1. **Modell és előfizetés** · A klienspróba modell nélkül futott. A természetes nyelvű eszközválasztás, az előfizetési keret és a személyes hang még saját fiókból ellenőrizendő. Claude, távoli OAuth és a két külső csatlakozó közös fiókmunkamenete nem volt tesztelve. [Magyar bekötési útmutató](MCP_HU.md).
 2. **Telefon** · Hálózati telepítés, nyilvános cím, tűzfalmódosítás és külső tárhely nélkül készült. A [telefonos próba](TELEFON_TAILSCALE_HU.md) a privát hálózaton kívüli elutasítást is ellenőrzi.
 3. **Munkapéldány** · Nincs szerveroldali automatikus mentés. Egy másik eszközön csak a mentett verzió érhető el. A háttérben szinkronizált szöveghez külön élettartam, párhuzamos írók kezelése és ütközésfeloldás szükséges. Ez most több kockázattal járna, mint amennyit a helyi használat indokol. Böngészőhiba vagy helyi adattörlés esetén a friss kézirat elveszhet. Tárhelyhibánál ments vagy másolj azonnal.
 4. **Biztonsági másolat** · A napi példányban a nap későbbi módosításai még nincsenek benne. A meghajtó elvesztésétől a [külön másolat](RECOVERY.md) véd. A saját mentési helyet és a visszaállítás célfájlját ellenőrizd.
-5. **Kiadás** · A személyes használati próba és a [következő lépések](../ROADMAP.md) után dönthetsz a változtatások feltöltéséről. Nem történt commit, push, telepítés, fizetős aktiválás vagy közzététel.
+5. **Kiadás** · A korábbi próba helyben futott. Az aktuális [ellenőrzések](PHASE_0_1_HU.md) és [használati kísérlet](TUDASTAR_HU.md) külön követhetők.

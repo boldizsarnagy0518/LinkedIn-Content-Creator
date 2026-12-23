@@ -1,8 +1,12 @@
 # SetPrism · 18 perces átvételi próba
 
+> **Tudástár és hozzáférés.** Az [ötperces próba](TUDASTAR_HU.md) bemutatja az új jegyzeteket és az elkülönített indítást. Minden új és frissítéskor átvett tétel privátként indul. Az AI-lépések előtt a **Hozzáférés és törlés → Megosztható** alatt engedélyezd az **AI-hozzáférést**. A jóváhagyott szöveg külső felhasználásához és a megjelenés rögzítéséhez külön kell a **Külső poszthoz felhasználható** jelölés. A kódot az indítóban a **K** mutatja meg.
+
 **Cél** · Egy új ötletből legyen egy kézzel jóváhagyott angol poszt, melynek forrása megvan, változatai összehasonlíthatók és egy félbehagyott mondat újratöltés után is elérhető. A próba közben végig maradj a külön tesztadatbázisban. Semmit ne tegyél közzé.
 
-A példa kitalált. Az edzés megterhelésének szubjektív értékelését RPE-nek nevezzük. A [coaching nyilvános leírása](https://github.com/boldizsarnagy0518/coaching/blob/4dd4e19df072cf1d9eca0fa3490f057442b69b71/README.md) Setline néven ír egy projektről. A próba **nem igazol** SetPrism-funkciót, éles felhasználót vagy eredményt. A példalink helykitöltő. Valódi posztnál előbb ellenőrizd a nevet, kódot, forrást és a saját tapasztalatot.
+A példa kitalált. Az edzés megterhelésének szubjektív értékelését RPE-nek nevezzük. A próba **nem igazol** SetPrism-funkciót, éles felhasználót vagy eredményt. A példalink helykitöltő. Valódi posztnál előbb ellenőrizd a nevet, kódot, forrást és a saját tapasztalatot.
+
+A `SetPrism.cmd` és a hozzá tartozó adatbázis a korábbi helyi bemutató része volt. A GitHubról letöltött projektben az [üres próbamunkateret](PROBA_HU.md) indítsd, hagyd ki a két előkészítő lépést, majd az alábbi **2–5 perc** résztől kövesd a folyamatot a saját próbád címén. Az eredeti előnézetre mutató link helyett válaszd az **Új ötlet** gombot.
 
 ## 0–2 perc · Indítás
 
@@ -50,6 +54,6 @@ A **⋯ → Szerkesztési döntések** alatt válaszd ki a v1-et. Ellenőrizd a 
 
 ## 16–18 perc · Védelmek és lezárás
 
-- A Beállításokban ellenőrizd a napi mentés dátumát. Az első sikeres napi írás pillanatképe a napi másolat. A legutóbbi v2 biztos megőrzéséhez készíts [külön kézi mentést](RECOVERY.md) a **trial.db** fájlról.
+- A Beállításokban ellenőrizd a napi mentés dátumát. Az első sikeres napi írás pillanatképe a napi másolat. A legutóbbi v2 biztos megőrzéséhez készíts [külön kézi mentést](RECOVERY.md) a kiválasztott próbaadatbázisról.
 - Ha tesztelni szeretnéd a jóváhagyás érvénytelenítését, módosíts egy szót, majd ments v3-at. A v2 az előzményben marad, az új változatot ismét jóvá kell hagyni. A próbaállapot a következő indításra megmarad.
 - Jegyezd fel a használt klienst, a ténylegesen meghívott eszközöket, a mentett verziót, az első saját mondatodat és azt az egy dolgot, amit legközelebb másként kérnél. Távolítsd el az ideiglenes MCP-regisztrációt, majd állítsd le a próbát **Q**-val.

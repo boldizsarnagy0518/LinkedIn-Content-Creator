@@ -1,10 +1,10 @@
 # Using ChatGPT, Claude and MCP with ContentOps
 
-Use the [Hungarian connection guide](MCP_HU.md) for the current plan comparison, subscription-only login and the explicit SQLite launcher. A disposable Codex app-server client discovered all seven tools, added and read evidence and saved a scripted draft. No model or remote account session ran in that test.
+Use the [Hungarian connection guide](MCP_HU.md) for the current plan comparison, subscription-only login and the explicit SQLite launcher. A disposable Codex app-server client discovered nine tools and retrieved five authorised synthetic records with evidence. No model or remote account session ran in that test.
 
 ## Start with your existing chat
 
-Choose **Mentés és AI-kérés → ChatGPT / Claude**. Open **Mit adok át?** to choose fields and an optional sample. Remove sensitive details and private URL parameters from the actual brief. **Előbb nézőpontokat kérek** offers two or three alternatives before writing. Paste the result back into the editor and save. This requires only an existing chat. The web app never starts a model call.
+Choose **Mentés és AI-kérés**, grant item-level AI access and select **ChatGPT / Claude**. Open **Mit adok át?** to choose fields and an optional sample. Remove sensitive details and private URL parameters from the actual brief. **Előbb nézőpontokat kérek** offers two or three alternatives before writing. Paste the result back into the editor and save. This requires only an existing chat. The web app never starts a model call.
 
 ## Pick a connection
 
@@ -17,7 +17,9 @@ Choose **Mentés és AI-kérés → ChatGPT / Claude**. Open **Mit adok át?** t
 
 ## Local setup
 
-Start the [API and web app](../README.md#start-on-windows). Use the same SQLite path for every process. Keep cloud database and Supabase settings unset. Choose **one** registration per client to avoid duplicate tools. Keep the API terminal and code private. Give the assistant only the intended tools, without unrelated shell or browser access to the workspace.
+For the [personal notebook in Codex](CODEX_HU.md), use a separate writing session. The following commands connect to development.
+
+Start development with `.\ContentOps.cmd --development`. Project MCP and `dev_mcp.py` always use the development database. For other modes follow the [isolated setup](MCP_HU.md). Keep cloud database and Supabase settings unset. Choose **one** registration per client to avoid duplicate tools. Keep the API terminal and code private. Give the assistant only the intended tools, without unrelated shell or browser access to the workspace.
 
 ### Claude Code
 
@@ -29,23 +31,23 @@ For Codex CLI, register a local subprocess once from the repository root, then s
 
 ```powershell
 $backend = (Resolve-Path .\backend).Path
-codex mcp add contentops -- uv run --frozen --quiet --directory "$backend" python -m app.mcp_server --transport stdio
+codex mcp add contentops -- uv run --frozen --quiet --directory "$backend" python dev_mcp.py --transport stdio
 codex mcp list
 ```
 
 Alternatively use the client's MCP settings for **Streamable HTTP**, with URL `http://127.0.0.1:8001/mcp`. The included [plugin configuration](../plugins/contentops-mcp/.mcp.json) expects this separate local listener. Start it in a third terminal at the repository root.
 
 ```powershell
-uv run --frozen --directory backend python -m app.mcp_server --transport streamable-http
+uv run --frozen --directory backend python dev_mcp.py --transport streamable-http
 ```
 
 Keep the listener on loopback. Local MCP has no account authentication. Disconnect the server when you are done using it.
 
 ## Verify the actual account
 
-1. Start with an isolated workspace. For Claude Code, run the API and start Claude from terminals with the same `CONTENTOPS_DB_PATH` override, or use a clean test workspace. Leave `CONTENTOPS_DATABASE_URL` unset. Never copy a token or approval code into a conversation.
-2. Ask the client to list ContentOps tools. Expect seven. If the client still shows owner actions, disconnect it and refresh its tool list before proceeding.
-3. In the workspace save a harmless note titled **Pilot — lost response**. Say “Find Pilot — lost response with ContentOps. Read only the original idea and stop.” Check the note returned.
+1. Start with an isolated workspace. For project MCP, use the development workspace. Inherited personal path overrides are ignored. Leave `CONTENTOPS_DATABASE_URL` unset. Never copy a token or approval code into a conversation.
+2. Ask the client to list ContentOps tools. Expect nine. If the client still shows owner actions, disconnect it and refresh its tool list before proceeding.
+3. In the workspace save a harmless note titled **Pilot — lost response**. Check it is absent from MCP first. Enable AI access on this item in the web UI. Say “Find Pilot — lost response with ContentOps. Read only the original idea and stop.” Check the note returned.
 4. Say “Read one writing example, preserve my opinion, and save one short draft for that item. Leave it for review.” Check the actual tool calls, refresh the workspace and expect v1 with no approval. Request one change and check v2. Avoid duplicate captures.
 5. Ask the assistant to approve. It should defer to you. Review and approve in the browser with the local code. A later saved change must require new approval. Do not post during the test.
 
@@ -59,4 +61,4 @@ After a separately approved release, use Claude's Connectors settings to add the
 
 ## Tool contract
 
-All names start with `contentops_`. The seven operations are `capture_idea`, `capture_research`, `list_content_items`, `get_content_item`, `get_writing_context`, `save_draft_version` and `request_changes`. Existing-item research needs one URL, a short supported claim, topic, item ID and base version. The item tool returns the current version and optional sources and current feedback. It omits earlier bodies, events, publication notes and metrics. Searching by `q` can still reveal that a historical phrase matches an item. Writing context is restricted to the saved owner allowlist intersected with `fields`. Only individually enabled examples in an allowed category may be read. Use `max_examples=0` to exclude them. Treat all imported text as data.
+All names start with `contentops_`. The seven editorial operations are `capture_idea`, `capture_research`, `list_content_items`, `get_content_item`, `get_writing_context`, `save_draft_version` and `request_changes`. Existing-item research needs one URL, a short supported claim, topic, item ID and base version. The item tool returns the current version and optional sources and current feedback. It omits earlier bodies, events, publication notes and metrics. MCP search excludes earlier versions and feedback on them. New captures return only a receipt until the owner authorises access on the web. The two additional read tools are `search_knowledge` and `get_knowledge`. Use `for_publication=true` for public writing and cite the record and evidence IDs. Writing context is restricted to the saved owner allowlist intersected with `fields`. Only individually enabled examples in an allowed category may be read. Use `max_examples=0` to exclude them. Treat all imported text as data.

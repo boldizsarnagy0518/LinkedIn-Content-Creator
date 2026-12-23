@@ -1,5 +1,7 @@
 # ContentOps Windows alatt
 
+Kezdéshez használd az [ötperces Tudástár-próbát](TUDASTAR_HU.md). Ha csak tesztelsz, a `--preview-db` vagy a `--development` kapcsolót válaszd. A dupla kattintás a személyes fájlt használja.
+
 ## Mindennapi indítás
 
 Kattints duplán a projekt gyökerében található [ContentOps.cmd](../ContentOps.cmd) fájlra. Az indító a saját munkateredet nyitja meg (`backend\.data\contentops.db`, vagy a `backend\.env` fájlban megadott `CONTENTOPS_DB_PATH`). Az indítóablak első sorai között ezt „Munkatér · személyes” jelzi. Első alkalommal és változás után elkészíti a webes felületet. Megvárja az API-t és a weben át betöltött írási profilt, majd megnyitja a [munkateret](http://127.0.0.1:3000). Az ablakot hagyd nyitva.
@@ -20,7 +22,7 @@ A kód indításonként változik. Képernyőmegosztás alatt ne jelenítsd meg.
 | `.\ContentOps.cmd --development` | Elkülönített fejlesztői munkatér (`backend\.workspaces\development.db`) | http://127.0.0.1:3100 |
 | `.\ContentOps.cmd --preview-db "<teljes útvonal>"` | Megadott próbaadatbázis | http://127.0.0.1:18627 |
 
-A kézi indítás, a fejlesztői AI-munkamenetek (`.mcp.json`) és a tesztek soha nem a saját munkateredet használják.
+A közvetlen Python-indítás alapértelmezése fejlesztői. A projektbeli `.mcp.json` fejlesztői indítást kényszerít ki. A tesztek a saját ideiglenes fájljaikat használják.
 
 ## Első telepítés vagy frissítés
 

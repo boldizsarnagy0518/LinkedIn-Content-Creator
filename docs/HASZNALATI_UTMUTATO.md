@@ -1,6 +1,8 @@
 # ContentOps – mire való, és hogyan használd?
 
-A ContentOps a saját LinkedIn-szerkesztőséged: megőrzi az ötleteidet, a profilodat, a régi posztjaidat és a készülő szövegek változatait. Egy AI-asszisztens (Claude Code, Claude, Codex vagy ChatGPT) kutat és ír, az alkalmazás pedig tárolja a munkát és segít átnézni. A végső döntés és a publikálás nálad marad.
+> **Tudástár és hozzáférés.** Az [ötperces próba](TUDASTAR_HU.md) bemutatja az új jegyzeteket és az elkülönített indítást. Minden új és frissítéskor átvett tétel privátként indul. Az AI-lépések előtt a **Hozzáférés és törlés → Megosztható** alatt engedélyezd az **AI-hozzáférést**. A jóváhagyott szöveg külső felhasználásához és a megjelenés rögzítéséhez külön kell a **Külső poszthoz felhasználható** jelölés. A kódot az indítóban a **K** mutatja meg.
+
+A ContentOps a saját szakmai tudástárad és szerkesztőséged. Feljegyezheted, mi történt, mit döntöttél és milyen forrásra támaszkodtál. A kiválasztott tapasztalatból kézzel vagy egy asszisztens segítségével készíthetsz posztot. A végső ellenőrzés és a publikálás nálad marad.
 
 A [41 pontos próba](PROBA_HU.md) külön tesztadatbázissal indul, így a saját bejegyzéseid érintetlenek maradnak. A [helyi indítást](INDITAS.md) követően az [első próba](FIRST_TRIAL_HU.md) végigvezet egy jegyzeten. A saját beszélgetésedhez a szerkeszthető kérés is elegendő.
 
@@ -8,9 +10,9 @@ A [41 pontos próba](PROBA_HU.md) külön tesztadatbázissal indul, így a sajá
 
 | Rész | Feladata | Mikor használod? |
 | --- | --- | --- |
-| Webalkalmazás | Ötletek, profil, posztok, szerkesztés, review | Telefonon rögzítesz, böngészőben átnézel és javítasz |
+| Webalkalmazás | Tudástár, ötletek, profil, posztok, szerkesztés és ellenőrzés | Telefonon rögzítesz, böngészőben átnézel és javítasz |
 | AI-asszisztens (Claude Code, Claude, Codex, ChatGPT) | Kutatás, szövegalkotás, átdolgozás | Egy ötletből teljes draftot vagy forrásokra épülő témát kérsz |
-| MCP | Összeköti az asszisztenst az alkalmazás adataival | Az asszisztens kiolvassa a profilodat és visszamenti az eredményt |
+| MCP | Összeköti az asszisztenst az alkalmazás adataival | Az asszisztens a megosztott mezőket és tételeket olvashatja, az engedélyezett ötlethez vázlatot menthet |
 | Python backend | Mentés, verziók, jóváhagyási szabályok | Automatikusan dolgozik a web és az MCP mögött |
 | Supabase | Felhős PostgreSQL-adatbázis, bejelentkezés és OAuth | Több eszközről, saját fiókkal akarod elérni ugyanazt a műhelyt |
 | Vercel | A Next.js webes felület tárhelye | Az alkalmazást stabil webcímen nyitod meg |
@@ -35,9 +37,9 @@ A **Beállítások → Írási stílus** részen külön állítod be a stílusu
 
 ### Hogyan használja a régi posztjaidat?
 
-A korábbi posztok közül legfeljebb ötvenet tárolhatsz. A **Használja írásmintaként** az új bejegyzéseknél alapból ki van kapcsolva. A tények, a szakértelem, a projektek és a kerülendő fordulatok külön mezőket kaptak. A friss telepítés alapnyelve angol. Meglévő profilnál nézd meg a beállított nyelvet.
+A profilban legfeljebb ötven régi poszt tárolható. A Tudástárban a korábbi posztok külön gyűjteményt alkotnak, egyszerre legfeljebb ötvenet importálhatsz. A **Használja írásmintaként** az új bejegyzéseknél alapból ki van kapcsolva. A tények, a szakértelem, a projektek és a kerülendő fordulatok külön mezőket kaptak. A friss telepítés alapnyelve angol. Meglévő profilnál nézd meg a beállított nyelvet.
 
-A **Mit olvashat az MCP a profilból?** alatt tartósan szűkítheted a hozzáférést. A nyelv mindig olvasható, a stílus és a célközönség alapból engedélyezett. A szakmai hátteret, az írásmintákat és a többi új mezőt külön kell engedélyezned. A korábbi jóváhagyott szövegek és a teljes témalista kimaradnak az automatikus kontextusból. A mentett bejegyzéseket egy csatlakozott kliens külön továbbra is keresheti és olvashatja.
+A **Mit olvashat az MCP a profilból?** alatt tartósan szűkítheted a hozzáférést. A nyelv mindig olvasható, a stílus és a célközönség alapból engedélyezett. A szakmai hátteret, az írásmintákat és a többi új mezőt külön kell engedélyezned. A korábbi jóváhagyott szövegek és a teljes témalista kimaradnak az automatikus kontextusból. A kliens a bejegyzések és jegyzetek közül kizárólag az AI számára engedélyezetteket keresheti és olvashatja.
 
 Minden kérésnél nézd át a **Mit adok át?** mezőit. Kiválaszthatsz egy engedélyezett írásmintát, kérhetsz vagy elhagyhatsz visszajelzést és forrásokat. Az eredeti ötletben eleve szereplő részletek megmaradnak. A kézi úton ezeket még kitakarhatod. Az MCP-kérés beállításai a kliensnek szóló utasítások, az érvényesített profilhatárt a szerver olvassa. A [kapcsolati útmutató](MCP_HU.md) bemutatja az eltérést.
 
@@ -71,7 +73,7 @@ Az **Alt N** új ötletet nyit. A fókusznézetet a felső sarkok ikonjával vag
 
 Az alsó szem ikon a **LinkedIn-előnézetet** mutatja. A mentetlen szöveget is ellenőrizheted asztali és mobil szélességben. Az előnézeti név és bemutatkozás csak a böngészőben marad, a linkek inaktívak. A háromsoros rövidítés és a karakterszám közelítés.
 
-Írás közben az alkalmazás böngészőlaponként külön őrzi a munkapéldányt. Frissítéskor a saját lapod szövegét keresi. Új lapon, összeomlás vagy lapbezárás után a **Másik helyi példány** alatt nézd át a félbehagyott szöveget. Az átvétel a saját lapodra másol, az eredeti másolatot külön törölheted. Tárhelyhibánál ments vagy másold ki a szöveget a bezárás előtt. Privát ablak bezárása, böngészőadatok törlése és sérült tárhely esetén elveszhet a helyi példány. A **Mentés** vagy a **Ctrl S** ment új, számozott változatot az adatbázisba. A másik eszközön és az MCP-ben ez a verzió látszik. A verziószámra kattintva eléred a korábbi szövegeket. Az **Összehasonlítás** az áthúzott törléseket és az aláhúzott betoldásokat is mutatja. Ha időközben új változat érkezik, nézd át az eltéréseket, mielőtt kiválasztod, melyikből dolgozol tovább.
+Írás közben az alkalmazás böngészőlaponként külön őrzi a munkapéldányt. Frissítéskor a saját lapod szövegét keresi. Új lapon, összeomlás vagy lapbezárás után a **Másik helyi példány** alatt nézd át a félbehagyott szöveget. Az átvétel a saját lapodra másol, az eredeti másolatot külön törölheted. Tárhelyhibánál ments vagy másold ki a szöveget a bezárás előtt. Privát ablak bezárása, böngészőadatok törlése és sérült tárhely esetén elveszhet a helyi példány. A **Mentés** vagy a **Ctrl S** ment új, számozott változatot az adatbázisba. A másik eszközön a mentett verzió látszik. Az MCP csak külön AI-engedéllyel látja a legújabb változatot. A verziószámra kattintva eléred a korábbi szövegeket. Az **Összehasonlítás** az áthúzott törléseket és az aláhúzott betoldásokat is mutatja. Ha időközben új változat érkezik, nézd át az eltéréseket, mielőtt kiválasztod, melyikből dolgozol tovább.
 
 A **⋯** menüben elérhető a szerkesztési másolat, az eredeti ötlet újrafelhasználása, az eseménynapló és az archiválás. Közzétételhez mindig a jóváhagyott példányt másold. A **Megjelent posztok** szűrőből kiválasztott bejegyzés **Eredmények** gombja megnyitja a kézzel felvett méréseket.
 
@@ -114,7 +116,7 @@ Ha az asszisztens közben új verziót ment, miközben te szerkesztesz, az app j
 
 Legalább két verzió és érvényes jóváhagyás után a **⋯ → Szerkesztési döntések** nézetben válaszd ki a korábbi AI-vázlatot. Ellenőrizd a szövegpárt másolás előtt. A külső asszisztens javaslatát a Beállításokban az **Új stílusjavaslat átnézése** mezőbe írhatod. A **Jóváhagyom és hozzáadom** után a **Profil mentése** rögzíti a változást.
 
-Helyi SQLite esetén a napi első sikeres íráskor ellenőrzött másolat készül. A dátum és az állapot a Beállításoknál látható. A későbbi változtatásokhoz készíts [SQLite-másolatot](RECOVERY.md). A **Beállítások → Exportálás** JSON-fájlt készít a szerverre mentett munkatérből, beleértve a profilt és a régi posztokat. Ez kézi export, nem automatikus biztonsági mentés. A JSON visszaimportálására jelenleg nincs felület, és a helyi adatok nem költöznek át automatikusan a felhőbe.
+Helyi SQLite esetén a napi első sikeres íráskor ellenőrzött másolat készül. A dátum és az állapot a Beállításoknál látható. A későbbi változtatásokhoz készíts [SQLite-másolatot](RECOVERY.md). A **Beállítások → Posztok és profil mentése** a szerkesztett bejegyzéseket, a profilt és a korábbi mintákat menti. A jegyzetek külön a **Tudástár → Teljes tudástár mentése · bizalmas JSON** gombbal tölthetők le. Mindkét export titkosítatlan és privát adatokat is tartalmaz. A JSON visszaimportálására jelenleg nincs felület, és a helyi adatok nem költöznek át automatikusan a felhőbe.
 
 Az **Archiválás** kiveszi a tételt az aktív munkából, az Archívum szűrő alatt megmarad. Az **Eseménynapló** az adott tétel mentett műveleteit mutatja.
 

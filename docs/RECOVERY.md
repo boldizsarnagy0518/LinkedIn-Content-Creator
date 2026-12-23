@@ -1,6 +1,6 @@
 # Back up and restore local ContentOps
 
-The local workspace is one SQLite database. These commands apply to the default location. If `CONTENTOPS_DB_PATH` points elsewhere, set `$source` to that file. For a hosted database use its own recovery procedure. Never point a recovery test at your working database.
+The local workspace is one SQLite database. These commands apply to the personal location opened by `ContentOps.cmd`. Development uses `backend/.workspaces/development.db`. If `CONTENTOPS_DB_PATH` points elsewhere, set `$source` to that file. For a hosted database use its own recovery procedure. Never point a recovery test at your working database.
 
 ## Automatikus helyi mentés
 
@@ -9,8 +9,10 @@ A web és az MCP ugyanazt a mentési mappát használja. Az SQLite-fájl mellett
 - A helyi naptári nap első sikeres írásakor elkészül a `daily-ÉÉÉÉ-HH-NN.db`. Későbbi szerkesztéshez külön kézi mentést használj. Olvasás és gépelés közben nincs ütemezett folyamat.
 - A másolat először külön fájlba kerül. Az SQLite integritásának és idegen kulcsainak ellenőrzése után kap végleges nevet. A **Beállítások** újból ellenőrzi a legutóbbi napi példányt. Hibánál a már mentett verzió megmarad. Ellenőrizd a helyet és a jogosultságokat, készíts kézi mentést, majd a következő sikeres írás után nyisd meg újra a Beállításokat.
 - Alapesetben 14 napi fájl marad meg. A `backend/.env` fájlban `CONTENTOPS_BACKUP_KEEP=30` beállítással például 30-ra változtatható, a tartomány 1–365. Indítsd újra az API-t és az MCP-t. Csak a kezelt mappában a napi névre illeszkedő régebbi fájlok törlődnek. Ne tarts ott saját hasonló nevű példányt.
-- A jelenlegi SQLite-frissítések előtt a hiányzó forrásindex vagy közzétételi mezők esetén külön `upgrade-…db` készül. Ha ez nem sikerül, a frissítés leáll. Ezeket a fájlokat kézzel ellenőrizd és őrizd meg. Későbbi sémamódosításoknál a felismerést is bővíteni kell.
+- A jelenlegi SQLite-frissítések előtt a hiányzó Tudástár-tábla, hozzáférési mezők, forrásindex vagy közzétételi mezők esetén külön `upgrade-…db` készül. Ha ez nem sikerül, a frissítés leáll. Ezeket a fájlokat kézzel ellenőrizd és őrizd meg. Későbbi sémamódosításoknál a felismerést is bővíteni kell.
 - A napi másolat azonos meghajtón van. Meghajtóhiba ellen őrizz titkosított, leválasztott példányt is. Másolatból **mindig új fájlt** hozz létre, ellenőrizd a verziókat és forrásokat, majd csak tudatosan válts át. A PostgreSQL, a böngésző helyi munkapéldánya és az előnézeti név külön kezelendő.
+
+A végleges törlés az aktív adatbázisra vonatkozik. A már meglévő napi és frissítés előtti másolatok, kézi mentések és exportok a korábbi tartalmat és engedélyeket is megőrizhetik. A napi korlát példányszám, így feljegyzések nélküli időszakban régebbi másolatok is megmaradhatnak. A frissítés előtti és kézi fájloknak nincs automatikus lejáratuk. Visszaállításkor az MCP indítása előtt ellenőrizd a törléseket és az engedélyeket.
 
 ## Make a copy
 

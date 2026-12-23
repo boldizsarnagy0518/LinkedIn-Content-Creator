@@ -1,5 +1,7 @@
 # ContentOps – mit tud, és hogyan próbáld ki?
 
+> **Tudástár és hozzáférés.** Az [ötperces próba](TUDASTAR_HU.md) bemutatja az új jegyzeteket és az elkülönített indítást. Minden új és frissítéskor átvett tétel privátként indul. Az AI-lépések előtt a **Hozzáférés és törlés → Megosztható** alatt engedélyezd az **AI-hozzáférést**. A jóváhagyott szöveg külső felhasználásához és a megjelenés rögzítéséhez külön kell a **Külső poszthoz felhasználható** jelölés. A kódot az indítóban a **K** mutatja meg.
+
 A ContentOps egy szerző saját LinkedIn-műhelye. Ötletet, kutatást, változatokat és döntéseket tárol. A ChatGPT-t vagy a Claude-ot te vonod be. A végleges szöveget te ellenőrzöd és teszed közzé. Az első nyolc próba külső szolgáltatás és API-kulcs nélkül elvégezhető.
 
 ## Külön próba Windows alatt
@@ -249,7 +251,7 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
 - [ ] **37. Exportáld a mentett munkát**
 
-  Nyisd meg a **Beállítások → Exportálás** részt. A letöltött JSON-ban keress rá a próbacímre. Az exportot csak biztonságos helyen nyisd meg.
+  Nyisd meg a **Beállítások → Posztok és profil mentése** részt. A letöltött JSON-ban keress rá a próbacímre. Az exportot csak biztonságos helyen nyisd meg.
 
   *Elvárt eredmény* — Megtalálod az adatbázisba mentett munkát, a profilt és a régi posztokat is. A böngésző helyi módosításai kimaradnak. Jelenleg nincs webes JSON-import.
 
@@ -273,9 +275,9 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
 - [ ] **41. Ellenőrizd a csatlakoztatott asszisztenst**
 
-  Külön beállítás után csak az ellenőrzötten azonos, elkülönített próbaadatbázisra mutató MCP-klienssel tesztelj. Kérd az eszközlistát, egy egyedi próbacím megkeresését, majd egy v1 mentését ugyanoda. A weben frissíts.
+  Külön beállítás után csak az ellenőrzötten azonos, elkülönített próbaadatbázisra mutató MCP-klienssel tesztelj. Kérd az eszközlistát. Ellenőrizd, hogy egy egyedi privát próbacím rejtve marad. Engedélyezd hozzá a weben az AI-hozzáférést, majd kérd a keresés ismétlését és egy v1 mentését ugyanoda. A weben frissíts.
 
-  *Elvárt eredmény* — Hét eszköz érhető el. Az új vázlat átnézésre vár. A csatlakoztatott asszisztens a megengedett írásmintákat és a szakmai hátteret is olvashatja. Jóváhagyást, publikálást, exportot és profilkezelést nem végezhet az MCP-eszközökkel.
+  *Elvárt eredmény* — Kilenc eszköz érhető el. Az új vázlat átnézésre vár. A csatlakoztatott asszisztens a megengedett írásmintákat és a szakmai hátteret is olvashatja. Jóváhagyást, publikálást, exportot és profilkezelést nem végezhet az MCP-eszközökkel.
 
 ## Amit még érdemes tudni
 
@@ -286,7 +288,7 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 - A normál SQLite-adatbázis alaphelye `backend/.data/contentops.db`. A saját adatbázis, a letöltött export és a mentések maradjanak a Git-tárolón kívül. A [helyreállítási próba](RECOVERY.md) során a fenti tesztadatbázisnál a forrás `$source = $adatbazis` legyen, ugyanabban a PowerShell-ablakban.
 - A [telefonos útmutató](TELEFON_TAILSCALE_HU.md) az ébren lévő géphez ad privát elérést. Az opcionális [felhős üzem](DEPLOYMENT_HU.md) külön PostgreSQL-t, azonosítást és telepítést igényel. A helyi fájl automatikusan nem költözik át.
 
-### A hét MCP-eszköz
+### A kilenc MCP-eszköz
 
 Az **MCP-kapcsolat** gomb szöveget készít egy előre beállított kliensnek. A webes indító a külön kliens adatbázis-útvonalát nem állítja át. Az első írás előtt ellenőrizd az adatbázisokat az [MCP-útmutató](MCP_HU.md) és a [próbák](MCP_EVALUATION.md) alapján. A helyi kapcsolathoz használható külön folyamat vagy helyi HTTP-szerver. A távoli kapcsolat külön beállítást igényel.
 
@@ -299,12 +301,14 @@ Az **MCP-kapcsolat** gomb szöveget készít egy előre beállított kliensnek. 
 | `contentops_get_writing_context` | Írási profil, háttér és engedélyezett minták lekérése |
 | `contentops_save_draft_version` | Új változat mentése a beolvasott verzió alapján |
 | `contentops_request_changes` | Javítás kérése |
+| `contentops_search_knowledge` | Engedélyezett jegyzetek szűrése |
+| `contentops_get_knowledge` | Egy engedélyezett jegyzet és a források azonosítói |
 
 ## Hogyan tovább?
 
 1. **Az első saját poszt** — Készíts mentést a már használt munkatérről. Adj meg egy célközönséget és 3–5 saját, megosztható írásmintát. Válassz egy valós mérnöki döntést. Mi volt a gond, mit próbáltál, mit mértél, mit csinálnál most másként?
 2. **Az első hét** — Próbáld ki ugyanazt a rövid, megosztható kérést a ChatGPT-vel és a Claude-dal. Hasonlítsd össze a szükséges javításokat, a ráfordított időt és a hangnemet. Ellenőrizd az adatokat, a végleges változatot te hagyd jóvá.
-3. **Négy hét használat** — Heti 1–2 saját poszt után 24 órával és 7 nappal rögzíts mérést. Jegyezd fel, mennyi idő volt a szerkesztés, érkezett-e szakmai kérdés, hasznos beszélgetés vagy ügyfélmegkeresés. Hetente készíts ellenőrzött mentést.
+3. **Négy hét használat** — Hetente legalább három valódi jegyzetet készíts, összesen legalább tizenkettőt. Két posztot alapozz rájuk. A [próba ellenőrzőlistája](TUDASTAR_HU.md) segít összevetni a visszakeresést és a rögzítés idejét a megszokott módszereddel.
 4. **A következő fejlesztés** — Azt fejleszd, ami többször akadályozott. Gyakori másolásnál próbálj ki egy MCP-klienst. Ha útközben maradnak ki ötletek, teszteld a privát telefonos elérést. Száz tétel felett próbáld ki a lapozást és a teljes szövegű keresést. A folyamatosan elérhető tárhely akkor indokolt, ha az alvó gép miatt rendszeresen kiesik a munka.
 
 [Használati útmutató](HASZNALATI_UTMUTATO.md) · [Indítás és hibaelhárítás](INDITAS.md) · [Mentés és visszaállítás](RECOVERY.md)

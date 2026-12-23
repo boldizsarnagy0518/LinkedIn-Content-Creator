@@ -1,5 +1,7 @@
 # ContentOps development roadmap
 
+**Jelenlegi határ** · [0–1. fázis](docs/PHASE_0_1_HU.md). A következő lépés a [négyhetes használati próba](docs/TUDASTAR_HU.md). Az alábbi korábbi ütemezések történeti tervek. További fejlesztés a használati visszajelzés után dönthető el.
+
 ## Helyi fejlesztési fázis · személyes munkafolyamat
 
 [Ellenőrzés](docs/ELLENORZES_HU.md) · [SetPrism-próba](docs/SETPRISM_HU.md) · [Kapcsolat](docs/MCP_HU.md) · [Telefon](docs/TELEFON_TAILSCALE_HU.md) · [Helyreállítás](docs/RECOVERY.md)

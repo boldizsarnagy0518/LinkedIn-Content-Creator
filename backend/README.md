@@ -1,6 +1,6 @@
 # ContentOps Python backend
 
-The author-facing FastAPI application and seven MCP tools share `ContentWorkflowService` and one SQL repository. Use Python 3.12 and uv. Run these commands from `backend/` in separate terminals as indicated.
+The author-facing FastAPI application and nine MCP tools share the editorial service, notebook and SQL adapter. Use Python 3.12 and uv. Run these commands from `backend/` in separate terminals as indicated.
 
 ```powershell
 uv sync --frozen
@@ -12,22 +12,24 @@ Local approval requires the code shown in this API terminal. Keep it private. Ap
 Optional local HTTP MCP server in another terminal, with the same database configuration.
 
 ```powershell
-uv run --frozen python -m app.mcp_server --transport streamable-http
+uv run --frozen python dev_mcp.py --transport streamable-http
 ```
 
-Stdio clients launch `uv run --frozen --quiet python -m app.mcp_server --transport stdio` themselves. See [assistant setup](../docs/MCP_IDEA_WORKFLOW.md). For SQLite leave `CONTENTOPS_DATABASE_URL` empty. The default database is `backend/.data/contentops.db`. Keep `CONTENTOPS_DB_PATH` consistent for all processes and use an absolute path for overrides. See [backup and recovery](../docs/RECOVERY.md).
+Stdio clients launch `uv run --frozen --quiet python dev_mcp.py --transport stdio` themselves. See [assistant setup](../docs/MCP_IDEA_WORKFLOW.md). For SQLite leave `CONTENTOPS_DATABASE_URL` empty. Development uses `backend/.workspaces/development.db` and ignores personal paths. Personal use requires explicit selection as described in the [startup guide](../docs/TUDASTAR_HU.md). See [backup and recovery](../docs/RECOVERY.md).
 
 ## Contract changes
 
 - Supply `expected_current_version_id` for every save. The first draft uses `source`. Re-read on conflict. Never silently rebase a user's edit.
 - The owner can attach supporting material with `POST /content-items/{id}/sources`. Existing-item research is also supported through the capture tool. Approved or archived items reject evidence changes.
 - A replacement plan gets a new ID. Both external scheduling and publication confirmation require that plan ID and version ID. Outstanding external changes require acknowledgement. The original published version remains attached to its metrics after later edits.
-- The schema is unchanged. Existing approvals and historical records remain. Refresh old tabs and MCP registrations after updating.
+- The additive migration creates `knowledge_records` and adds `confidentiality`, `ai_allowed` and `publication_allowed` to `content_items`. Previously stored items default to private. Existing approvals and history remain. A verified pre-upgrade SQLite backup is required for legacy files.
+- `POST /knowledge/search`, `GET /knowledge/{id}` and `GET /knowledge/export` are owner API routes. The two notebook MCP tools expose only authorised search and retrieval, with evidence IDs. MCP captures of new editorial items return a receipt until the owner enables AI access.
+- The owner must enable publication separately. The owner code also protects access changes and permanent deletion locally. See the [privacy and retention model](../docs/PHASE_0_1_HU.md).
 
 ## Verify
 
 ```powershell
-uv run --frozen ruff check app tests
+uv run --frozen ruff check app tests dev_mcp.py local_mcp.py launcher.py
 uv run --frozen pytest -ra
 ```
 
