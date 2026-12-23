@@ -51,7 +51,26 @@ codex mcp get contentops-trial
 ## Claude ugyanazzal a fájllal
 
 - **Claude Code** esetén a próba mappájában, a fenti PowerShell-változókkal futtasd a `claude mcp add --transport stdio --scope local contentops-trial -- "$python" "$server" --database "$db"` parancsot. A `claude` munkamenetben `/login` alatt az előfizetést válaszd. Az `ANTHROPIC_API_KEY` jelenléte külön számlázást okozhat, ezért ilyen környezetből ne indítsd el a próbát. A `/mcp` alatt ellenőrizd az engedélyeket. Eltávolítás ugyanabban a mappában `claude mcp remove contentops-trial --scope local`. A tároló [.mcp.json](../.mcp.json) fájlja a külön fejlesztői adatbázist használja, ezért a próba alatt ne engedélyezd.
-- **Claude Desktop** használatakor Settings → Developer → Edit Config, ha ez elérhető. A `claude_desktop_config.json` meglévő `mcpServers` objektumához add hozzá a Kapcsolat.md mintájának egyetlen bejegyzését. Őrizd meg a többi beállítást. Teljes kilépés és újraindítás után ellenőrizd az eszközöket. Eltávolításkor csak a saját bejegyzést töröld, majd indítsd újra a klienst. Ha a szervezet vagy a kliens ezt tiltja, maradj a kézi útnál.
+- **Claude Desktop** használatakor Settings → Developer → Edit Config, ha ez elérhető. Ugyanabban a PowerShell-ablakban, a fenti változókkal az alábbi parancs kiírja a [hivatalos formájú](https://modelcontextprotocol.io/docs/develop/connect-local-servers) beállítást a saját útvonalaiddal.
+
+  ```powershell
+  @{ mcpServers = @{ 'contentops-trial' = [ordered]@{ command = $python; args = @($server, '--database', $db) } } } | ConvertTo-Json -Depth 4
+  ```
+
+  Az eredmény szerkezete az alábbi. Az útvonalak teljesek, a fordított perjelek duplázva szerepelnek.
+
+  ```json
+  {
+    "mcpServers": {
+      "contentops-trial": {
+        "command": "C:\\projekt\\backend\\.venv\\Scripts\\python.exe",
+        "args": ["C:\\projekt\\backend\\local_mcp.py", "--database", "C:\\proba\\teszt.db"]
+      }
+    }
+  }
+  ```
+
+  Ha a `claude_desktop_config.json` fájlban már van `mcpServers` objektum, csak a `contentops-trial` bejegyzést add hozzá. Ha nincs, a teljes `mcpServers` részt vedd át. Őrizd meg a többi beállítást. Teljes kilépés és újraindítás után ellenőrizd az eszközöket. Eltávolításkor csak a saját bejegyzést töröld, majd indítsd újra a klienst. Ha a szervezet vagy a kliens ezt tiltja, maradj a kézi útnál.
 
 ## Mindennapi kérés
 
