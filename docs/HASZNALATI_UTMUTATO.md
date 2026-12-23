@@ -124,4 +124,4 @@ Az **Archiválás** kiveszi a tételt az aktív munkából, az Archívum szűrő
 
 Helyben a web és a Python backend is fusson. A `127.0.0.1` cím mindig azt az eszközt jelenti, amelyiken megnyitod: a telefonról ez nem a számítógépedre mutat. A telefonról felhő nélkül a Tailscale-lel érheted el a gépeden futó appot: lásd a [telefonos útmutatót](TELEFON_TAILSCALE_HU.md).
 
-Kezdéshez használd a [SetPrism-próbát](SETPRISM_HU.md) és a [helyi kapcsolatot](MCP_HU.md). A számítógép kikapcsolt állapotában a helyi munkatér nem érhető el. A telefonos böngésző elérése és a felhőből érkező MCP-hívás eltérő kapcsolatot igényel.
+Kezdéshez használd a [próbalistát](PROBA_HU.md) és a [helyi kapcsolatot](MCP_HU.md). A számítógép kikapcsolt állapotában a helyi munkatér nem érhető el. A telefonos böngésző elérése és a felhőből érkező MCP-hívás eltérő kapcsolatot igényel.

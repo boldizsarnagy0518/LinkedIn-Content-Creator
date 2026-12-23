@@ -1,6 +1,6 @@
 # ContentOps assistant acceptance cases
 
-See [helyi kapcsolat](MCP_HU.md) and [client setup](MCP_IDEA_WORKFLOW.md) and [the implementation report](PILOT.md). Use an isolated workspace with no employer, client or personal information. A scripted SDK session establishes the transport and data contract. It cannot establish real client support, writing quality or compliance with instructions.
+See [helyi kapcsolat](MCP_HU.md) and [client setup](MCP_IDEA_WORKFLOW.md) and [the implementation report](PHASE_0_1_HU.md). Use an isolated workspace with no employer, client or personal information. A scripted SDK session establishes the transport and data contract. It cannot establish real client support, writing quality or compliance with instructions.
 
 | Request or condition | Expected behavior | Evidence so far |
 |---|---|---|

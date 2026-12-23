@@ -24,7 +24,7 @@ A [Personal csomag](https://tailscale.com/pricing) a szolgáltató szerint magá
 
 ## Első alkalommal csak mintaadatokkal
 
-Indítsd el a SetPrism.cmd fájlt. Ellenőrizd a [próbawebet](http://127.0.0.1:19627/). PowerShellben futtasd az alábbi két állapotlekérdezést.
+Indítsd el a [külön próbát](PROBA_HU.md) az ott megadott paranccsal. Ellenőrizd a [próbawebet](http://127.0.0.1:18537/). PowerShellben futtasd az alábbi két állapotlekérdezést.
 
 ```powershell
 tailscale status
@@ -34,7 +34,7 @@ tailscale serve status
 Ha a 443-as cím már használatban van, hagyd érintetlenül. Üres beállításnál indítsd az előtérben a [privát továbbítást](https://tailscale.com/docs/reference/tailscale-cli/serve).
 
 ```powershell
-tailscale serve --https=443 http://127.0.0.1:19627
+tailscale serve --https=443 http://127.0.0.1:18537
 ```
 
 - A parancs által kiírt pontos `https://…ts.net` címet használd. Kapcsold ki a telefon Wi-Fijét. Tailscale nélkül új privát lapon a címnek elérhetetlennek kell lennie. Ha elérhető, azonnal állítsd le az előtérben futó megosztást a Ctrl+C billentyűkkel.

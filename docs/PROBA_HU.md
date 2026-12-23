@@ -271,7 +271,7 @@ A [próbaoldal](http://127.0.0.1:18537/) a saját indítóablakához tartozik. H
 
   Külön beállítás után, ébren lévő PC mellett nyisd meg a Tailscale privát HTTPS-címét mobilnetről. Először az elkülönített munkatérben egy kitalált ötletet ments. Gépen frissítsd a listát.
 
-  *Elvárt eredmény* — A gépen ugyanaz a mentett ötlet látszik. A telefonon a 127.0.0.1 magát a telefont jelenti. A telefonos útmutató először a SetPrism tesztadatbázissal indul. Csak saját, megbízható eszközökről engedj hozzáférést.
+  *Elvárt eredmény* — A gépen ugyanaz a mentett ötlet látszik. A telefonon a 127.0.0.1 magát a telefont jelenti. A telefonos útmutató először ezzel az elkülönített próbamunkatérrel indul. Csak saját, megbízható eszközökről engedj hozzáférést.
 
 - [ ] **41. Ellenőrizd a csatlakoztatott asszisztenst**
 

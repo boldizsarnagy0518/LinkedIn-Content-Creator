@@ -33,4 +33,4 @@ uv run --frozen ruff check app tests dev_mcp.py local_mcp.py launcher.py
 uv run --frozen pytest -ra
 ```
 
-Test collection forces a temporary SQLite target and disables the normal database URL. Only configure `CONTENTOPS_TEST_DATABASE_URL` for a dedicated disposable PostgreSQL test instance. The optional [hosted configuration](../deploy/backend.env.example) requires an explicit private schema and TLS with no startup options. Review the [release gates](../docs/PILOT.md) before considering deployment.
+Test collection forces a temporary SQLite target and disables the normal database URL. Only configure `CONTENTOPS_TEST_DATABASE_URL` for a dedicated disposable PostgreSQL test instance. The optional [hosted configuration](../deploy/backend.env.example) requires an explicit private schema and TLS with no startup options. Review the [release gates](../README.md#verification-and-release) before considering deployment.

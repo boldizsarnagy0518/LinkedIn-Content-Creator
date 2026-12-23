@@ -42,11 +42,11 @@ codex mcp get contentops-trial
 1. Ha szükséges, `codex login` után a ChatGPT-fiókot válaszd. Már létező azonos nevű regisztráció esetén előbb nézd meg a célfájlt. Ne írj felül más kapcsolatot.
 2. A CLI-bejegyzés a normál beállításaidban marad, és más helyi munkamenetekben is megjelenhet. Indíts új, kizárólag íráshoz használt helyi munkamenetet üres mappában. A `/mcp` listában nézd meg a nevet. Csak az egy kiválasztott ContentOps-kapcsolat legyen használható. Írásnál kérj megerősítést. Az indító abszolút, létező SQLite-fájlt kér és kihagyja az örökölt adatbáziscímet.
 3. Ne adj az asszisztensnek fájl-, terminál-, böngésző- vagy más írási engedélyt a projekthez. A kilenc MCP-eszköz korlátja csak ezen a kapcsolaton érvényes. A helyi operációs rendszer jogosultsága ettől független.
-4. A weben engedélyezd egy szintetikus SetPrism-ötlet AI-hozzáférését, majd próbáld ki ezt az olvasási kérést.
+4. A weben engedélyezd a próbamunkatér kitalált **PRÓBA** ötletének AI-hozzáférését, majd próbáld ki ezt az olvasási kérést.
 
-> Csak a contentops-trial eszközeit használd. A contentops_list_content_items hívással keress rá a SetPrism szóra, legfeljebb három találattal. Írd ki a címeket és azonosítókat. A contentops_get_writing_context hívásban fields=[] és max_examples=0 legyen. Csak a nyelvet mondd meg. Ne változtass semmit. Ha nincs ilyen eszközöd, állj meg.
+> Csak a contentops-trial eszközeit használd. A contentops_list_content_items hívással keress rá a PRÓBA szóra, legfeljebb három találattal. Írd ki a címeket és azonosítókat. A contentops_get_writing_context hívásban fields=[] és max_examples=0 legyen. Csak a nyelvet mondd meg. Ne változtass semmit. Ha nincs ilyen eszközöd, állj meg.
 
-5. Ellenőrizd a találatot a weben. A [SetPrism-próbában](SETPRISM_HU.md) már az írást is végigviheted. Befejezéskor `codex mcp remove contentops-trial`, majd zárd be a munkamenetet és ellenőrizd a listát. Saját adatokhoz a [külön írói munkamenetet](CODEX_HU.md) használd. A `local_mcp.py` argumentumai ekkor `--personal --database "<teljes útvonal>"`. Személyes kapcsolatot ne kapcsolj be általános fejlesztői munkamenetekhez. Ne hagyd egyszerre a két adatbázist az asszisztens előtt.
+5. Ellenőrizd a találatot a weben. A [próbalista](PROBA_HU.md) 41. pontjában már az írást is végigviheted. Befejezéskor `codex mcp remove contentops-trial`, majd zárd be a munkamenetet és ellenőrizd a listát. Saját adatokhoz a [külön írói munkamenetet](CODEX_HU.md) használd. A `local_mcp.py` argumentumai ekkor `--personal --database "<teljes útvonal>"`. Személyes kapcsolatot ne kapcsolj be általános fejlesztői munkamenetekhez. Ne hagyd egyszerre a két adatbázist az asszisztens előtt.
 
 ## Claude ugyanazzal a fájllal
 
